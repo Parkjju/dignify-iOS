@@ -59,13 +59,6 @@ struct FeedView: View {
     @State private var curationSetKey = ""
     /// 완주한 세트 키. 같은 세트를 매 진입마다 다시 앞세우지 않기 위한 기억.
     @AppStorage("seenCurationSet") private var seenCurationSet = ""
-    /// 첫 실행 광고성 동의 팝업을 마지막으로 띄운 시각(1970 기준 초). 「나중에」 뒤 7일이 지나면 다시 묻는다.
-    /// 미응답 판정은 기기가 아니라 서버(`session.adPushAnswered`)다.
-    @AppStorage("adConsentOfferedAt") private var adConsentOfferedAt = 0.0
-    /// 첫 실행 동의 팝업의 아티스트(가장 최근 좋아요한 곡). nil이면 안 떠 있다.
-    @State private var adConsentArtist: String?
-    @State private var fetchingAdConsentArtist = false
-    @AppStorage(AppDelegate.launchCountKey) private var launchCount = 0
     /// 좋아요 시점 신곡 알림 시트의 「일주일 동안 안 보기」를 누른 시각. 7일 뒤 같은 동작에서 다시 뜬다.
     @AppStorage("hypeOfferMutedAt") private var hypeOfferMutedAt = 0.0
     /// 좋아요가 서버에 반영되면 바로 띄우는 시트(QA #4 — 다음 곡으로 넘길 때까지 미루지 않는다).
@@ -171,7 +164,6 @@ struct FeedView: View {
             coachShownLogged = true
             PostHogSDK.shared.capture("coach_shown", properties: ["screen": "feed"])
         }
-        offerAdConsentIfNeeded()
     }
 
     /// 픽 재생. 30곡 상한 덕에 한 응답에 다 오므로 커서도 페이지네이션도 없다.
@@ -413,7 +405,6 @@ struct FeedView: View {
             // 그 알림의 곡이 앞으로 온다(대기 항목은 prefix()가 비운다). 나중 탭이 앞 구간을 덮어쓴다.
             // 포그라운드 수신(`willPresent`)은 여기 안 온다 — 배너를 눌러야 온다.
             // 업데이트 소식 시트가 떠 있는 동안은 재생하지 않고, 닫히면 그때 재생한다.
-            // 기존 유저의 첫 실행 동의 팝업도 닫은 직후에 뜬다.
             .onChange(of: session.showingWhatsNew) { _, showing in
                 if showing {
                     audio.stop()
@@ -423,7 +414,6 @@ struct FeedView: View {
                     audio.updateWindow(feeds: feedList, current: currentIndex)
                     logTrackViewed()   // 시트 아래서 첫 곡은 노출을 건너뛰었다(lastViewedTrackId가 중복을 거른다).
                 }
-                offerAdConsentIfNeeded()
             }
             .onChange(of: session.pendingPushOpen) { _, pending in
                 guard mode == .normal, pending != nil else { return }
@@ -625,7 +615,7 @@ struct FeedView: View {
         .simultaneousGesture(tapGestures(height: size.height))
     }
 
-    /// 픽 닫기 버튼 + 광고성 동의 팝업(첫 실행·야간). 좋아요 시점 시트는 `hypeOfferSheetHost`.
+    /// 픽 닫기 버튼 + 야간 광고성 동의 팝업. 좋아요 시점 시트는 `hypeOfferSheetHost`.
     @ViewBuilder
     private var pushOptInOverlay: some View {
         // 픽 닫기 버튼. `.overlay`는 콘텐츠 전체 위에 얹혀 히트 테스트를 먼저 가져가므로,
@@ -648,24 +638,6 @@ struct FeedView: View {
             .padding(.leading, 12)
             .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        if let artist = adConsentArtist {
-            DSConsentPopup(
-                title: String(localized: "Want new releases from \(artist)\nas soon as they drop?"),
-                highlight: artist,
-                message: "Tapping Notify me means you agree to receive advertising information.",
-                declineLabel: "Not now",
-                onAccept: {
-                    PostHogSDK.shared.capture("ad_consent_accepted", properties: ["source": "first_run"])
-                    withAnimation { adConsentArtist = nil }
-                    Task { await session.acceptAdPush(source: "first_run") }
-                },
-                onDecline: {
-                    // 닫기만 한다 — 응답이 아니라서 서버에 안 올리고 통지도 없다. 7일 뒤 다시 묻는다.
-                    PostHogSDK.shared.capture("ad_consent_declined", properties: ["source": "first_run"])
-                    withAnimation { adConsentArtist = nil }
-                }
-            )
         }
         if showNightConsent {
             DSConsentPopup(
@@ -1214,41 +1186,19 @@ struct FeedView: View {
         }
     }
 
-    /// A. 첫 실행 광고성 동의. 신규 유저는 코치마크를 마친 순간(`finishCoach`), 기존 유저는 업데이트 소식 시트를
-    /// 닫은 직후(`session.showingWhatsNew`), 그 밖엔 피드를 받은 직후에 부른다.
-    /// 조건: 로그인 · 광고성 미응답(서버) · 좋아요 1곡 이상 · 7일 안에 띄운 적 없음. 게스트로 코치마크를 끝내고
-    /// 방금 로그인했으면 다음 실행에. 제목의 아티스트는 가장 최근 좋아요한 곡의 아티스트다.
-    private func offerAdConsentIfNeeded() {
-        guard mode == .normal, seenFeedCoach, !session.adPushAnswered,
-              FeedView.isPastCooldown(adConsentOfferedAt),
-              session.authState == .signedIn, !session.signedInFromGuest,
-              !session.didShowPermissionPopup, !session.pendingSignIn, !session.showingWhatsNew,
-              !fetchingAdConsentArtist else { return }
-        fetchingAdConsentArtist = true
-        Task {
-            defer { fetchingAdConsentArtist = false }
-            // 목록은 최근 좋아요 순(서버 id DESC). 좋아요가 없으면 묻지 않는다 — 문구가 아티스트를 부른다.
-            guard let artist = (try? await session.api.send(.myHypes(), as: API.HypeListResponse.self))?
-                    .items.first?.artistName,
-                  // 받는 사이 다른 게 떴으면 이번엔 건너뛴다(기록을 안 남기니 다음 기회가 있다).
-                  !session.didShowPermissionPopup, !session.pendingSignIn, !session.showingWhatsNew
-            else { return }
-            adConsentOfferedAt = Date().timeIntervalSince1970
-            session.didShowPermissionPopup = true
-            PostHogSDK.shared.capture("ad_consent_shown", properties: ["source": "first_run"])
-            withAnimation { adConsentArtist = artist }
-        }
-    }
-
     /// B. 좋아요가 서버에 반영된 직후 바로 띄운다(QA #4).
-    /// 픽 재생·잠금화면 좋아요(백그라운드)·코치마크·첫 실행은 빼고, **광고성 동의가 꺼진 유저에게만**(QA #7, 2026-11-19 —
+    /// 픽 재생·잠금화면 좋아요(백그라운드)·코치마크는 빼고, **광고성 동의가 꺼진 유저에게만**(QA #7, 2026-11-19 —
     /// 정본의 「기기 권한 설정 전」에서 바꿨다. 마이에서 끈 유저도 다시 묻는다). 기기 권한이 거부면 「알림 받기」 뒤
     /// `acceptAdPush`가 「설정 열기」 안내를 띄운다.
+    /// 실행 횟수·「한 실행에 하나」와 무관하다(QA #13, 2026-11-22). 광고성 동의는 이 시트로만 받는다(첫 실행 팝업 A는
+    /// 2026-11-22 삭제). 지금 다른 팝업이 떠 있을 때만 건너뛴다. 띄우면 기록은 남겨 이번 실행의 C·픽 팝업은 막는다.
     private func offerHypePushIfNeeded(trackId: Int) {
-        guard mode == .normal, session.authState == .signedIn, seenFeedCoach, launchCount >= 2,
+        guard mode == .normal, session.authState == .signedIn, seenFeedCoach,
               !audio.isBackground, !UserDefaults.standard.bool(forKey: AppSession.adPushConsentKey),
               FeedView.isPastCooldown(hypeOfferMutedAt),
-              !session.didShowPermissionPopup, !session.pendingSignIn, !session.showingWhatsNew, !showsCoach,
+              !showNightConsent, hypeOffer == nil,
+              session.pushSettingsGuideSource == nil,
+              !session.pendingSignIn, !session.showingWhatsNew, !showsCoach,
               detailTarget == nil, shareItem == nil,
               let feed = feedList.first(where: { $0.trackId == trackId })
         else { return }
@@ -1554,7 +1504,6 @@ struct FeedView: View {
         PostHogSDK.shared.capture("coach_finished", properties: ["screen": "feed", "last_step": 2])
         withAnimation(.easeOut(duration: 0.2)) { seenFeedCoach = true }
         coachCycleStart = nil
-        offerAdConsentIfNeeded()
     }
 
     /// 잠금화면·이어폰의 다음/이전으로 트랙을 옮긴다. 화면이 없으니 애니메이션도 없다.

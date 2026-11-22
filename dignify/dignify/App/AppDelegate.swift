@@ -9,10 +9,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        // 좋아요 알림 팝업은 두 번째 실행부터다(첫 실행엔 동의 팝업이 따로 뜬다).
-        // ponytail: 백그라운드 실행(알림 액션 등)도 한 번으로 센다. "두 번째 이상"만 보므로 상관없다.
-        let defaults = UserDefaults.standard
-        defaults.set(defaults.integer(forKey: Self.launchCountKey) + 1, forKey: Self.launchCountKey)
         // 광고성 알림(서버 `category = AD_PUSH`)에 「수신거부」 버튼. 경로를 글로만 안내하거나 로그인을
         // 요구하면 위반이라(KISA 안내서 44쪽) 알림에서 바로 처리한다. 앱을 열지 않는다(옵션 없음 = 백그라운드).
         let optOut = UNNotificationAction(identifier: Self.optOutAction, title: String(localized: "Unsubscribe"),
@@ -23,7 +19,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    static let launchCountKey = "launchCount"
     private static let optOutAction = "OPT_OUT"
     /// 수신거부는 로그인 없이 기기 토큰으로 처리한다. 콜드 스타트엔 APNs 토큰이 아직 안 와 있을 수 있어 둔다.
     private static let deviceTokenKey = "apnsDeviceToken"

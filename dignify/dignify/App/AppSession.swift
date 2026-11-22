@@ -72,9 +72,6 @@ final class AppSession {
     /// 처리 결과 토스트(동의·거부 결과 통지 제50조 7항, 저장 실패 등). MainTabView 한 곳에서 그린다.
     var toast: DSToastItem?
 
-    /// 광고성 동의에 답한 적이 있는가 — 서버 `adPushConsentAt`이 있으면 true. 첫 실행 동의 팝업 조건(미응답)이다.
-    /// 기기 기록이 아니라 서버 값이라 재설치·기기 변경에도 다시 묻지 않는다. 실행마다 `/users/me`로 덮어쓴다.
-    var adPushAnswered = false
     /// 야간 광고성 동의. nil = 미응답(야간 동의 팝업 조건). 마이 › 알림 토글도 이 값을 본다.
     var adPushNight: Bool?
     /// 이번 실행에 광고성 동의를 받았는가. 받은 실행엔 야간 동의를 묻지 않는다(다음 실행부터).
@@ -163,7 +160,6 @@ final class AppSession {
 
     private func applyAdPushConsent(_ res: API.AdPushConsent) {
         UserDefaults.standard.set(res.adPush, forKey: Self.adPushConsentKey)
-        adPushAnswered = true
         // 서버가 광고성을 끄면 야간도 같이 끈다(야간이 true였을 때만 — null은 그대로).
         if !res.adPush, adPushNight == true { adPushNight = false }
         if res.adPush { acceptedAdPushThisLaunch = true }
@@ -229,7 +225,6 @@ final class AppSession {
     func applyConsent(from profile: API.UserProfile) {
         if let adPush = profile.adPushConsent {
             UserDefaults.standard.set(adPush, forKey: Self.adPushConsentKey)
-            adPushAnswered = profile.adPushConsentAt != nil
             adPushNight = profile.adPushNightConsent
         }
     }
@@ -396,7 +391,6 @@ final class AppSession {
         for key in ["feedCursor", "recentSearches", Self.adPushConsentKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
-        adPushAnswered = false
         adPushNight = nil
     }
 

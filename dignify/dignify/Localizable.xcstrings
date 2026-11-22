@@ -4,6 +4,23 @@
     "" : {
 
     },
+    "Allow notifications in iPhone Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications in iPhone Settings"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 설정에서 알림을 허용해 주세요"
+          }
+        }
+      }
+    },
     "—" : {
 
     },
@@ -3721,23 +3738,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "버전 %@"
-          }
-        }
-      }
-    },
-    "Want new releases from %@\nas soon as they drop?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "좋아하는 %@의 신곡,\n바로 알려드릴까요?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Want new tracks from %@\nthe moment they drop?"
           }
         }
       }

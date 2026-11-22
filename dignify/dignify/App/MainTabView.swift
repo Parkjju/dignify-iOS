@@ -66,8 +66,7 @@ struct MainTabView: View {
             let wantsWhatsNew = Changelog.shouldShowWhatsNew(lastSeen: lastSeenVersion,
                                                             current: currentVersion,
                                                             isReturningUser: isReturningUser)
-            // 기존 계정(업데이트·재설치 후 로그인)은 앱을 이미 써 본 사람이다 — 코치마크를 건너뛰고,
-            // 그래서 피드가 뜨자마자 첫 실행 동의 팝업만 받는다(`FeedView.offerAdConsentIfNeeded`).
+            // 기존 계정(업데이트·재설치 후 로그인)은 앱을 이미 써 본 사람이다 — 코치마크를 건너뛴다.
             // 시드 고르기는 신규 가입 온보딩에서만 탄다(1.1.0 업데이트 유저용 안내는 1.3.2에서 뺐다).
             if isReturningUser { seenFeedCoach = true }
             if wantsWhatsNew { session.showingWhatsNew = true }

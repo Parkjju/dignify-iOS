@@ -331,7 +331,7 @@ struct MyPageView: View {
             d.set(newUser ? current : "1.3.1", forKey: "lastSeenVersion")
             d.set(!newUser, forKey: "seenFeedCoach")
             // 1.3.2에서 새로 생긴 기록 — 업데이트 직후·가입 직후엔 전부 비어 있다.
-            for key in ["adConsentOfferedAt", AppDelegate.launchCountKey, "hypeOfferMutedAt",
+            for key in ["hypeOfferMutedAt",
                         "seenNewReleases", AppSession.adPushConsentKey] {
                 d.removeObject(forKey: key)
             }

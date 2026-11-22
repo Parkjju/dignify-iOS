@@ -78,30 +78,21 @@ struct DSNoticePopup: View {
     }
 }
 
-/// 광고성 동의 팝업(Popup `row`) — 첫 실행·야간. 마크 없이 제목·설명, 아래 가로 두 칸.
-/// 딤을 눌러도 안 닫힌다(동의는 명시적 선택만). 제목의 `highlight`(아티스트 이름)만 brand.
+/// 광고성 동의 팝업(Popup `row`) — 야간 동의·「설정 열기」 안내. 마크 없이 제목·설명, 아래 가로 두 칸.
+/// 딤을 눌러도 안 닫힌다(동의는 명시적 선택만).
 struct DSConsentPopup: View {
     let title: String
-    var highlight: String?
     let message: LocalizedStringKey
     let declineLabel: LocalizedStringKey
     var acceptLabel: LocalizedStringKey = "Notify me"
     let onAccept: () -> Void
     let onDecline: () -> Void
 
-    private var styledTitle: AttributedString {
-        var text = AttributedString(title)
-        if let highlight, !highlight.isEmpty, let range = text.range(of: highlight) {
-            text[range].foregroundColor = DSColor.brand
-        }
-        return text
-    }
-
     var body: some View {
         DSPopupHost(onDismiss: nil) {
             VStack(spacing: 14) {
                 VStack(spacing: 6) {
-                    Text(styledTitle)
+                    Text(title)
                         .font(DSTypography.title2)
                         .lineSpacing(18 * 0.4)
                         .foregroundStyle(DSColor.textPrimary)

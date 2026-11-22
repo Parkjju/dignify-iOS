@@ -24,14 +24,11 @@ struct NotificationSettingsView: View {
             Divider().padding(.horizontal, 20).padding(.vertical, 12)
 
             // 정한 뒤엔 시스템 팝업이 다시 안 뜨니 설정 앱의 이 앱 알림 화면으로 보낸다.
-            // 「설정 전」이면 시스템 팝업(QA #10, 2026-11-19). 권한을 한 번도 요청하지 않은 앱은
-            // 설정 앱에 알림 메뉴가 아예 없어서 설정으로 보낼 수 없다.
+            // 「설정 전」이면 토스트만(QA #10·#15, 2026-11-22) — 한 번뿐인 시스템 팝업을 여기서 쓰지 않고
+            // 동의 팝업·광고성 토글 때로 미룬다.
             Button {
                 guard status != .notDetermined else {
-                    Task {
-                        _ = await session.promptPushAuthorization(source: "settings")
-                        status = await session.pushAuthorizationStatus()
-                    }
+                    session.toast = DSToastItem(title: String(localized: "Allow notifications in iPhone Settings"))
                     return
                 }
                 UIApplication.shared.open(URL(string: UIApplication.openNotificationSettingsURLString)!)
@@ -86,9 +83,17 @@ struct NotificationSettingsView: View {
     /// 서버가 받은 뒤에만 토글이 바뀐다 — 동의는 처리 결과를 통지해야 하는 기록이라 낙관적으로 먼저 바꾸지 않는다.
     /// 결과·실패 토스트는 `AppSession`이 띄운다.
     /// 켤 때 OS 권한이 설정 전이면 시스템 팝업**만** 먼저 띄우고, 허용해야 동의를 저장한다 — 거부하면 저장도 토스트도 없이 꺼진 채(QA #9).
+    /// 이미 거부(꺼짐)면 「설정 열기」 안내만 띄우고 저장·토스트 없이 꺼진 채(QA #14, 2026-11-22 — 정본 0-5의 「저장 + 안내」에서 바꿈).
     private func changeAdPush(_ on: Bool) {
         saving = true
         Task {
+            status = await session.pushAuthorizationStatus()
+            if on, status == .denied {
+                session.pushSettingsGuideSource = "settings"
+                PostHogSDK.shared.capture("push_settings_guide_shown", properties: ["source": "settings"])
+                saving = false
+                return
+            }
             if on, status == .notDetermined, !(await session.promptPushAuthorization(source: "settings")) {
                 status = await session.pushAuthorizationStatus()
                 saving = false
