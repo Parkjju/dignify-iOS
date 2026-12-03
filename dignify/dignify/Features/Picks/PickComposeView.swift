@@ -442,7 +442,7 @@ struct PickComposeView: View {
 
     private func openCoverPicker() {
         focusedField = nil
-        PostHogSDK.shared.capture("pick_cover_opened")
+        PostHogSDK.shared.capture("pick_cover_picker_opened")
         showCoverPicker = true
     }
 

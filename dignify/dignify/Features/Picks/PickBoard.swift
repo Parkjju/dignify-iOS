@@ -15,12 +15,21 @@ enum PickAllSection: Hashable {
     /// 상세 아래 「다른 픽」의 전체보기. 제목은 그 섹션 제목.
     case others(API.PickCard)
 
-    /// PostHog `source`·`section` 값.
+    /// PostHog `source`(상세로 들어갈 때).
     var source: String {
         switch self {
         case .match: "all_match"
         case .latest: "all_latest"
         case .others: "all_others"
+        }
+    }
+
+    /// PostHog `pick_all_viewed`·`pick_all_paged`의 `section`.
+    var analyticsName: String {
+        switch self {
+        case .match: "match"
+        case .latest: "latest"
+        case .others(let card): "others_\(card.kind.rawValue)"
         }
     }
 }
@@ -85,13 +94,12 @@ enum PickBoard {
         }
     }
 
-    /// 1번(취향 맞춤 근거 포함) 카드 공통 속성.
-    static func properties(_ card: API.PickCard, source: String, position: Int) -> [String: Any] {
-        var props: [String: Any] = [
-            "pick_id": card.pickId, "pick_kind": card.kind.rawValue,
-            "source": source, "position": position,
-        ]
-        if let reason = card.reason { props["match_reason"] = reason }
+    /// `pick_detail_viewed`·`pick_opened` 공통 속성. 이름은 `09_analytics_queries.md` 「1.4.0부터 픽 이벤트 재정의」(안드로이드와 같음).
+    /// `position`은 프로필에선 없다(내 픽 목록 순서는 노출 순위가 아니다).
+    static func properties(_ card: API.PickCard, source: String, position: Int?) -> [String: Any] {
+        var props: [String: Any] = ["pick_id": card.pickId, "kind": card.kind.rawValue, "source": source]
+        if let position { props["position"] = position }
+        if let reason = card.reason { props["reason"] = reason }
         return props
     }
 }
@@ -115,7 +123,7 @@ extension AppSession {
         let after = PickFire(mine: !before.mine, count: max(0, before.count + (before.mine ? -1 : 1)))
         pickFires[card.pickId] = after
         PostHogSDK.shared.capture("pick_reacted", properties: [
-            "pick_id": card.pickId, "location": location, "is_undo": before.mine,
+            "pick_id": card.pickId, "on": after.mine, "location": location,
         ])
         let endpoint: Endpoint = after.mine ? .reactPick(id: card.pickId, emoji: PickReaction.primary)
                                             : .unreactPick(id: card.pickId)
@@ -408,7 +416,9 @@ private struct PickMenuHost: ViewModifier {
                     session.pendingSignIn = true
                     return
                 }
-                PostHogSDK.shared.capture("pick_menu_opened", properties: ["pick_id": card.pickId])
+                PostHogSDK.shared.capture("pick_menu_opened", properties: [
+                    "pick_id": card.pickId, "is_mine": card.isMine,
+                ])
                 stage = .actions
                 // 제목을 비우면 서버엔 null — 카드는 「@닉네임의 픽」으로 보인다.
                 placeholder = String(localized: "@\(card.nickname ?? "")'s pick")

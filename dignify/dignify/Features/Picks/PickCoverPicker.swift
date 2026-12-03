@@ -226,7 +226,7 @@ struct PickCoverPicker: View {
         }
         do {
             let photo = try await session.api.send(.uploadPickCoverPhoto(jpeg: jpeg), as: API.CoverPhoto.self)
-            PostHogSDK.shared.capture("pick_cover_uploaded", properties: ["success": true])
+            PostHogSDK.shared.capture("pick_cover_photo_uploaded", properties: ["ok": true])
             photos.removeAll { $0.id == photo.id }
             photos.insert(photo, at: 0)
             picked = .photo(photo)
@@ -238,7 +238,7 @@ struct PickCoverPicker: View {
     }
 
     private func fail(reason: String) {
-        PostHogSDK.shared.capture("pick_cover_uploaded", properties: ["success": false, "reason": reason])
+        PostHogSDK.shared.capture("pick_cover_photo_uploaded", properties: ["ok": false, "reason": reason])
         // 하루 한도·형식·서버 실패 모두 같은 문구(서버 계약: 일반 실패 토스트).
         toast = DSToastItem(title: String(localized: "Couldn't upload the photo. Please try again."))
     }

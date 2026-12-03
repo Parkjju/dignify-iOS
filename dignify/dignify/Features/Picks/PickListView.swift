@@ -127,7 +127,6 @@ struct PickListView: View {
     }
 
     private func openAll(_ section: PickAllSection) {
-        PostHogSDK.shared.capture("pick_see_all_tapped", properties: ["section": section.source])
         next = .all(section)
     }
 

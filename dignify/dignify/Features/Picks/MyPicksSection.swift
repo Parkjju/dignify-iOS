@@ -113,7 +113,8 @@ private struct MyPicksView: View {
     @Binding var nextCursor: String?
 
     @State private var isPaging = false
-    @State private var playing: API.Pick?
+    /// 탭 = 픽 상세(1.4.0, 픽 탭과 같다). 재생은 상세에서.
+    @State private var detail: API.PickCard?
     @State private var menuTarget: API.Pick?
     @State private var menuStage: PickMenuSheet.Stage = .actions
     /// 시트가 완전히 닫힌 뒤에 실행할 것. 닫히는 중에 다음 시트를 열면 서로 잡아먹는다.
@@ -153,10 +154,7 @@ private struct MyPicksView: View {
         .background(DSColor.background)
         .navigationTitle("Your picks")
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $playing) { pick in
-            FeedView(mode: .pick(PickPlayback(kind: .user, pickId: pick.pickId, nickname: pick.nickname)))
-                .pickZoomTransition(id: pick.pickId, in: zoomNamespace)
-        }
+        .navigationDestination(item: $detail) { PickDetailView(card: $0, source: "profile", position: nil) }
         // 1뎁스(제목 수정·삭제)와 제목 입력 폼이 **같은 시트 하나**다. 고른 것은 `pendingAction`에
         // 담아뒀다가 `onDismiss`에서 실행한다 — 닫힘이 끝난 뒤라야 다음 시트가 안전하게 뜬다.
         .sheet(item: $menuTarget, onDismiss: runPendingAction) { pick in
@@ -205,14 +203,14 @@ private struct MyPicksView: View {
         nextCursor = res.hasMore ? res.nextCursor : nil
     }
 
+    /// 상세 진입 이벤트(`pick_detail_viewed`, source `profile`)는 상세가 찍는다. 상세가 서버에서 카드를 다시 받으니
+    /// 여기 카드는 첫 화면용 — 커버·제목만 맞으면 된다.
     private func open(_ pick: API.Pick) {
-        // position은 안 싣는다 — 여기 순서는 내 픽 최신순이라 목록에서의 노출 순위와 뜻이 다르다.
-        // source로 갈라야 픽 탭 퍼널에 프로필 재생이 섞여 들어가지 않는다.
-        PostHogSDK.shared.capture("pick_opened", properties: [
-            "pick_id": pick.pickId, "pick_kind": "user", "source": "profile",
-            "play": "all", "start_index": 0,
-        ])
-        playing = pick
+        detail = API.PickCard(kind: .user, pickId: pick.pickId, title: pick.title, nickname: pick.nickname,
+                              isMine: pick.isMine, publishedAt: pick.createdAt, trackCount: pick.trackCount,
+                              genres: [], coverUrl: pick.thumbnails.first ?? "", description: nil,
+                              fireCount: pick.reactions.values.reduce(0, +), myFire: false,
+                              reason: nil, round: nil)
     }
 
     /// 낙관적 제거. 바인딩이라 프로필 요약 행도 같이 줄어든다.

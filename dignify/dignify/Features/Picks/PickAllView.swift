@@ -68,12 +68,8 @@ struct PickAllView: View {
         .pickMenu(target: $menuTarget)
         .task {
             guard items.isEmpty else { return }
+            PostHogSDK.shared.capture("pick_all_viewed", properties: ["section": section.analyticsName])
             await loadMore()
-        }
-        .onDisappear {
-            PostHogSDK.shared.capture("pick_all_closed", properties: [
-                "section": section.source, "pages": pages,
-            ])
         }
     }
 
@@ -105,6 +101,10 @@ struct PickAllView: View {
             cursor = page.nextCursor
             reachedEnd = page.nextCursor == nil || page.items.isEmpty
             pages += 1
+            // 스크롤 깊이 = 받은 페이지 수(첫 페이지 포함).
+            PostHogSDK.shared.capture("pick_all_paged", properties: [
+                "section": section.analyticsName, "page": pages,
+            ])
         } catch {
             loadFailed = true
         }

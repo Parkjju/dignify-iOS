@@ -53,16 +53,17 @@
 - [x] `pick_reacted`: 🔥만 남으니 `emoji` 대신 위치(목록 / 상세 / 재생) 속성
 - [x] 만들기 퍼널(`pick_compose_opened` → `pick_track_selected` → `pick_title_step` → `pick_created`)은 이름 유지 — `pick_title_step`은 「새 픽 설정 진입」으로 의미만 바뀜(판독 문서에 한 줄). `pick_created`에 `has_desc`·`cover_type`(album / photo)·`reordered` 추가
 - [x] 커버: 커버 고르기 진입, 사진 업로드 성공/실패. `pick_submit_failed`의 `reason`에 **`blocked`**(검수 차단) 추가 — 지금 `server`·`network`
-- [ ] 반영 뒤 `../09_analytics_queries.md` 픽 절(pick_opened 판독·만들기 퍼널)을 새 정의로 고친다
+- [x] 반영 뒤 `../09_analytics_queries.md` 픽 절(pick_opened 판독·만들기 퍼널)을 새 정의로 고친다
 - [ ] 끝나면 app-changes 「Picks 화면 개선 1.0」 상태를 「반영됨 (iOS 1.4.0)」로
 
-**2026-12-02 코드 들어감(빌드·실기기 전).** 서버 P1-d는 `9fa65d8`·`53ceadf`로 운영에 있다.
+**2026-12-02 코드 들어감(빌드·실기기 전). 버전 1.4.0(빌드 33, 앱·위젯), What's New 1.4.0 항목 넣음.** 서버 P1-d는 `9fa65d8`·`53ceadf`로 운영에 있다.
 - 파일: `PickBoard.swift`(표시 규칙·🔥·타일 5종·길게 누르기 메뉴·내비) · `PickListView.swift`(메인, 옛 `PickCard`·메뉴 시트는 프로필용으로 남김) · `PickAllView.swift` · `PickDetailView.swift` · `PickCoverPicker.swift` · `Core/DesignSystem/MarqueeText.swift`. 테스트 `dignifyTests/PickBoardTests.swift`
 - 🔥·제목 수정은 `AppSession.pickFires`·`pickTitles`에 한 벌 — 메인·전체보기·상세가 같이 본다
-- 재생: `FeedMode.pick(PickPlayback)`. 유저 픽은 **재생할 때** `GET /picks/{id}`(재생 수를 센다, 서버 계약대로), 에디터·주간은 상세 `tracks`. ⚠️ 안드로이드는 상세 진입 때 부른다(서버 P1-d 7번) — 둘 중 하나로 맞출 것
-- PostHog: `pick_detail_viewed`(진입) · `pick_opened`(= 재생, `play` all/row·`start_index`) 둘 다 `pick_id`·`pick_kind`·`source`·`position`·`match_reason`. `source` = `main_match`/`main_latest`/`all_match`/`all_latest`/`all_others`/`detail_others`/`profile`. 그 밖 `pick_see_all_tapped`·`pick_all_closed{pages}`·`pick_desc_expanded`·`pick_menu_opened`·`pick_reacted{location}`·`pick_cover_opened`·`pick_cover_uploaded{success,reason}`·`pick_submit_failed{blocked}`
+- 재생: `FeedMode.pick(PickPlayback)`. 유저 픽은 **재생할 때** `GET /picks/{id}`(재생 수를 센다 — 안드로이드도 같다), 에디터·주간은 상세 `tracks`
+- PostHog 이름·속성은 `../09_analytics_queries.md` 「1.4.0부터 픽 이벤트 재정의」 표 그대로(안드로이드 기준). iOS는 `pick_opened`에 `source`·`position`도 싣는다(옛 쿼리의 `source != 'profile'` 규칙용)
+- 프로필 「내가 만든 픽」 탭 = 상세(`source: profile`, 안드로이드와 같음)
 - 제목을 비우면 **폴백 제목을 저장**한다(1.4.0 카드엔 폴백 재료가 없다). 옛 픽 중 제목 null은 「@닉네임의 픽」으로 보인다
-- [ ] ⚠️ 서버 계약 구멍 2개 — 정할 것: ① 커버 고르기 「고른 곡의 앨범 커버」를 시안은 고른 곡 전부로 그리는데 서버는 앨범 = 첫 곡만 받는다 → 앱은 **첫 곡 한 칸만** 둠 ② 제목 null인 옛 유저 픽의 폴백 재료(첫 곡·아티스트·아티스트 수)가 카드에 없음
+- [x] 서버 계약 구멍 2개 — 두 앱 같게 정함(2026-12-02): ① 「고른 곡의 앨범 커버」는 **첫 곡 한 칸만**(서버가 앨범 = 첫 곡만 받는다) ② 새 픽은 제목을 비우면 폴백 제목을 저장, 제목 null인 옛 픽은 「@닉네임의 픽」
 - [ ] 기기 확인: 길게 누르기와 탭이 안 겹치는지 · 가로 레일 스크롤 중 길게 누르기 · 내비 블러(다크) · 상세 흐린 배경 위 여백(110 고정이라 SE에서 넓음) · ≡ 끌기 · 사진 업로드(운영 로그 `[cover]`) · 차단 팝업 · 「더보기」 3줄 판정 · 마키
 - 문자열 29개 카탈로그에 넣음 — **Xcode 껐다 켜기**. 「See all」 ko는 기존 값 「전체 보기」(시안 「전체보기」)
 

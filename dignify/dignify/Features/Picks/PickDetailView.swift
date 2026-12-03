@@ -8,7 +8,7 @@ struct PickDetailView: View {
     let card: API.PickCard
     /// PostHog: 어디서 들어왔나·몇 번째 카드였나.
     let source: String
-    let position: Int
+    let position: Int?
 
     @Environment(AppSession.self) private var session
     @State private var detail: API.PickBoardDetail?
@@ -152,7 +152,7 @@ struct PickDetailView: View {
                 }
             if !descExpanded, descFullHeight > descShownHeight + 1 {
                 Button("More") {
-                    PostHogSDK.shared.capture("pick_desc_expanded", properties: ["pick_id": pick.pickId])
+                    PostHogSDK.shared.capture("pick_description_expanded", properties: ["pick_id": pick.pickId])
                     withAnimation(.easeOut(duration: 0.25)) { descExpanded = true }
                 }
                 .font(.system(size: 14, weight: .semibold))
@@ -165,7 +165,7 @@ struct PickDetailView: View {
 
     private var playRow: some View {
         HStack(spacing: 8) {
-            Button { play(from: 0, method: "all") } label: {
+            Button { play(from: 0, mode: "all") } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "play.fill").font(.system(size: 14))
                     Text("Play all").font(.system(size: 16, weight: .semibold))
@@ -258,7 +258,7 @@ struct PickDetailView: View {
         .padding(.leading, 20)
         .padding(.trailing, 8)
         .contentShape(Rectangle())
-        .onTapGesture { play(from: index, method: "row") }
+        .onTapGesture { play(from: index, mode: "track") }
     }
 
     // MARK: - 다른 픽
@@ -304,11 +304,12 @@ struct PickDetailView: View {
         others = page?.items ?? []
     }
 
-    private func play(from index: Int, method: String) {
+    private func play(from index: Int, mode: String) {
         guard let detail else { return }
+        // `source`·`position`은 정본 표에 없지만 같이 싣는다 — 옛 판독 쿼리의 `source != 'profile'` 규칙이 이걸 본다.
         var props = PickBoard.properties(card, source: source, position: position)
-        props["play"] = method
-        props["start_index"] = index
+        props["mode"] = mode
+        props["track_index"] = index
         PostHogSDK.shared.capture("pick_opened", properties: props)
         // 유저 픽은 곡을 다시 받는다 — 그 요청이 재생 수를 센다. 에디터·주간은 받아 둔 곡으로.
         playing = PickPlayback(kind: pick.kind, pickId: pick.pickId, nickname: pick.nickname,
@@ -319,7 +320,9 @@ struct PickDetailView: View {
         guard let detail, !isPreparingShare else { return }
         isPreparingShare = true
         defer { isPreparingShare = false }
-        PostHogSDK.shared.capture("pick_shared", properties: ["pick_id": pick.pickId, "pick_kind": pick.kind.rawValue])
+        PostHogSDK.shared.capture("pick_shared", properties: [
+            "pick_id": pick.pickId, "kind": pick.kind.rawValue, "location": "detail",
+        ])
         guard let image = await PickShareCard.render(coverURL: pick.coverUrl, title: title,
                                                      author: PickBoard.author(pick),
                                                      trackCount: detail.tracks.count, tracks: detail.tracks)
