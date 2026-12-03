@@ -14,7 +14,10 @@ private nonisolated struct LogoutBody: Encodable { let refreshToken: String; let
 private nonisolated struct NicknameBody: Encodable { let nickname: String }
 private nonisolated struct ArtistRequestBody: Encodable { let artistName: String }
 private nonisolated struct DeviceTokenBody: Encodable { let token: String; let environment: String; let timeZone: String }
-private nonisolated struct PickBody: Encodable { let title: String?; let trackIds: [Int] }
+/// `description`·`coverPhotoId`는 1.4.0부터. nil이면 키를 안 보낸다(인코더 기본) — 앨범 커버 = 첫 곡.
+private nonisolated struct PickBody: Encodable {
+    let title: String?; let trackIds: [Int]; var description: String? = nil; var coverPhotoId: Int? = nil
+}
 private nonisolated struct PickTitleBody: Encodable { let title: String? }
 private nonisolated struct DiggingModeBody: Encodable { let enabled: Bool }
 private nonisolated struct SeedTracksBody: Encodable { let trackIds: [Int] }
@@ -127,8 +130,48 @@ nonisolated extension Endpoint {
 
     /// title은 trim 후 빈 값이면 nil로 넘긴다 — 빈 문자열과 null이 둘 다 "제목 없음"이면
     /// 폴백 판정이 두 갈래로 갈린다.
-    static func createPick(title: String?, trackIds: [Int]) -> Endpoint {
-        Endpoint(method: .post, path: "/picks", body: PickBody(title: title, trackIds: trackIds))
+    static func createPick(title: String?, trackIds: [Int],
+                           description: String? = nil, coverPhotoId: Int? = nil) -> Endpoint {
+        Endpoint(method: .post, path: "/picks",
+                 body: PickBody(title: title, trackIds: trackIds,
+                                description: description, coverPhotoId: coverPhotoId))
+    }
+
+    // MARK: Picks 1.4.0 (메인 두 섹션·전체보기·상세 — `dignify-backend/TODO.md` P1-d)
+    // 카드 id는 kind마다 따로 매긴다. 상세·다른 픽은 kind가 경로에 들어간다.
+
+    static var pickHome: Endpoint { Endpoint(method: .get, path: "/picks/home") }
+
+    static func pickMatch(cursor: String?) -> Endpoint {
+        Endpoint(method: .get, path: "/picks/match", query: cursor.queryItems(name: "cursor"))
+    }
+
+    static func pickLatest(cursor: String?) -> Endpoint {
+        Endpoint(method: .get, path: "/picks/latest", query: cursor.queryItems(name: "cursor"))
+    }
+
+    /// 재생 수를 안 센다. 유저 픽 재생 수는 재생 때 `pickDetail(id:)`가 센다.
+    static func pickBoardDetail(kind: String, id: Int) -> Endpoint {
+        Endpoint(method: .get, path: "/picks/\(kind)/\(id)")
+    }
+
+    static func pickOthers(kind: String, id: Int, cursor: String?) -> Endpoint {
+        Endpoint(method: .get, path: "/picks/\(kind)/\(id)/others", query: cursor.queryItems(name: "cursor"))
+    }
+
+    static var pickCoverPhotos: Endpoint { Endpoint(method: .get, path: "/picks/cover-photos") }
+
+    /// 정사각 1080px JPEG 한 장을 multipart `file`로. 검수는 여기서 안 하고 픽을 올릴 때 한다.
+    static func uploadPickCoverPhoto(jpeg: Data) -> Endpoint {
+        let boundary = "dignify-\(UUID().uuidString)"
+        var data = Data()
+        data.append(Data("--\(boundary)\r\n".utf8))
+        data.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"cover.jpg\"\r\n".utf8))
+        data.append(Data("Content-Type: image/jpeg\r\n\r\n".utf8))
+        data.append(jpeg)
+        data.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        return Endpoint(method: .post, path: "/picks/cover-photos",
+                        rawBody: (data, "multipart/form-data; boundary=\(boundary)"))
     }
 
     static func pickDetail(id: Int) -> Endpoint {

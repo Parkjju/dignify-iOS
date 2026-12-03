@@ -18,6 +18,12 @@ enum DSColor {
     static let toastSurface = Color(hex: 0x151719, alpha: 0.85)
     /// 어두운 지면 위 보조 텍스트.
     static let textOnDarkSecondary = Color.white.opacity(0.75)
+    /// 어두운 지면 위 메타(Picks 정보줄·곡 수).
+    static let textOnDarkTertiary = Color.white.opacity(0.45)
+    /// Picks 🔥·공유 버튼·장르 칩 지면.
+    static let fillOnDarkSubtle = Color.white.opacity(0.07)
+    /// 어두운 지면 위 칩 테두리.
+    static let strokeOnDark = Color.white.opacity(0.2)
 
     // MARK: Picks (다크 지면)
     //

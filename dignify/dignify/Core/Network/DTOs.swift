@@ -217,6 +217,67 @@ nonisolated enum API {
         let hasMore: Bool
     }
 
+    /// Picks 1.4.0 카드 한 장(메인·전체보기·다른 픽 공통). 유저 픽·에디터 픽·주간 추천이 같은 모양.
+    /// **id는 kind마다 따로** — 목록 id는 `kind + id`(+ 1번 전체보기는 `round`).
+    struct PickCard: Decodable, Identifiable, Hashable {
+        enum Kind: String, Decodable { case user, editor, weekly }
+        let kind: Kind
+        let pickId: Int
+        /// 주간은 늘 nil(앱이 `publishedAt`으로 만든다). 옛 유저 픽도 제목 없이 올린 건 nil.
+        let title: String?
+        /// 에디터·주간은 nil(= Dignify).
+        let nickname: String?
+        let isMine: Bool
+        let publishedAt: Date
+        let trackCount: Int
+        /// 최대 2개, 서버 순서 그대로.
+        let genres: [String]
+        let coverUrl: String
+        let description: String?
+        let fireCount: Int
+        let myFire: Bool
+        /// 1번 섹션·1번 전체보기만. PostHog 속성용, 화면엔 안 보인다.
+        let reason: String?
+        /// 1번 전체보기만. 같은 순서를 몇 바퀴째 반복하는지(0부터).
+        let round: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case kind, pickId = "id", title, nickname, isMine, publishedAt, trackCount, genres,
+                 coverUrl, description, fireCount, myFire, reason, round
+        }
+
+        var id: String { "\(kind.rawValue)-\(pickId)-\(round ?? 0)" }
+        var isOfficial: Bool { kind != .user }
+    }
+
+    struct PickCardPage: Decodable {
+        let items: [PickCard]
+        /// nil = 끝. 해석하지 말고 그대로 다음 요청에 넘긴다.
+        let nextCursor: String?
+    }
+
+    struct PickHome: Decodable {
+        let match: [PickCard]
+        let latest: [PickCard]
+    }
+
+    /// 픽 상세(`GET /picks/{kind}/{id}`). 진입해도 재생 수를 안 센다.
+    struct PickBoardDetail: Decodable {
+        let pick: PickCard
+        /// 장르 전부.
+        let genres: [String]
+        /// 재생 순서.
+        let tracks: [FeedItem]
+        /// 아래 「다른 픽」 줄의 전체 개수.
+        let otherCount: Int
+    }
+
+    /// 「내 사진」 한 칸. 픽을 올릴 때 `coverPhotoId`로 id를 보낸다.
+    struct CoverPhoto: Decodable, Identifiable, Hashable {
+        let id: Int
+        let url: String
+    }
+
     /// 재생용 상세. items가 피드와 같은 스키마라 `feedList`에 그대로 꽂는다(매핑 0).
     /// 30곡 상한이 있어 커서가 없다.
     struct PickDetail: Decodable {

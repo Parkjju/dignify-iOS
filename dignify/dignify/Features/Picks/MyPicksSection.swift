@@ -154,7 +154,7 @@ private struct MyPicksView: View {
         .navigationTitle("Your picks")
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $playing) { pick in
-            FeedView(mode: .pick(id: pick.pickId, nickname: pick.nickname))
+            FeedView(mode: .pick(PickPlayback(kind: .user, pickId: pick.pickId, nickname: pick.nickname)))
                 .pickZoomTransition(id: pick.pickId, in: zoomNamespace)
         }
         // 1뎁스(제목 수정·삭제)와 제목 입력 폼이 **같은 시트 하나**다. 고른 것은 `pendingAction`에
@@ -209,7 +209,8 @@ private struct MyPicksView: View {
         // position은 안 싣는다 — 여기 순서는 내 픽 최신순이라 목록에서의 노출 순위와 뜻이 다르다.
         // source로 갈라야 픽 탭 퍼널에 프로필 재생이 섞여 들어가지 않는다.
         PostHogSDK.shared.capture("pick_opened", properties: [
-            "is_official": pick.isOfficial == true, "source": "profile",
+            "pick_id": pick.pickId, "pick_kind": "user", "source": "profile",
+            "play": "all", "start_index": 0,
         ])
         playing = pick
     }

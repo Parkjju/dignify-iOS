@@ -11,6 +11,8 @@ struct DSToastItem: Equatable {
 struct DSToast: View {
     let item: DSToastItem
     let onDone: () -> Void
+    /// 기본은 탭바(49) 위 8. 탭바 없는 시트 안에서 띄울 땐 그 화면 아래 버튼 위로 맞춘다.
+    var bottomInset: CGFloat = 49 + 8
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -36,7 +38,7 @@ struct DSToast: View {
         }
         .padding(.horizontal, 18)
         // 탭바(49) 위 8. `MainTabView` 오버레이는 기기 safe area 안이라 탭바 높이를 직접 더한다.
-        .padding(.bottom, 49 + 8)
+        .padding(.bottom, bottomInset)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         // 같은 문구를 연달아 띄워도 3초를 새로 센다(id가 다르다).

@@ -12,7 +12,8 @@ import UIKit
 struct PickShareCardView: View {
     let cover: UIImage?
     let title: String
-    let nickname: String
+    /// 작성자 표시 그대로(`@닉네임`, 에디터·주간은 `Dignify`).
+    let author: String
     let trackCount: Int
     /// 표시할 곡 (최대 `maxRows`). 상세 요청이 실패하면 빈 배열이고, 그때도 카드는 성립한다.
     let tracks: [(name: String, artist: String)]
@@ -37,7 +38,7 @@ struct PickShareCardView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .padding(.top, 22)
-                Text(verbatim: "@\(nickname)")
+                Text(verbatim: author)
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
@@ -122,13 +123,20 @@ enum PickShareCard {
     /// `FeedItem`을 그대로 받는다 — 별도 매핑 타입을 만들 이유가 없다.
     @MainActor
     static func render(pick: API.Pick, tracks: [API.FeedItem]) async -> UIImage? {
-        let cover = await ShareCard.loadImage(pick.thumbnails.first.flatMap { $0.itunesArtworkURL(size: 600) })
+        await render(coverURL: pick.thumbnails.first, title: pick.title ?? PickTitle.fallback(for: pick),
+                     author: "@\(pick.nickname)", trackCount: pick.trackCount, tracks: tracks)
+    }
+
+    @MainActor
+    static func render(coverURL: String?, title: String, author: String,
+                       trackCount: Int, tracks: [API.FeedItem]) async -> UIImage? {
+        let cover = await ShareCard.loadImage(coverURL.flatMap { $0.itunesArtworkURL(size: 600) })
         let renderer = ImageRenderer(
             content: PickShareCardView(
                 cover: cover,
-                title: pick.title ?? PickTitle.fallback(for: pick),
-                nickname: pick.nickname,
-                trackCount: pick.trackCount,
+                title: title,
+                author: author,
+                trackCount: trackCount,
                 tracks: tracks.map { (name: $0.trackName, artist: $0.artistName) }
             )
         )
@@ -142,7 +150,7 @@ enum PickShareCard {
     PickShareCardView(
         cover: nil,
         title: "새벽 세 시에 듣는 것들",
-        nickname: "parkjju",
+        author: "@parkjju",
         trackCount: 7,
         tracks: [("Ivy", "Frank Ocean"), ("Stand or Fall", "The Fixx"),
                  ("Without You", "Evan Johnson"), ("Savage", "Privaledge"),

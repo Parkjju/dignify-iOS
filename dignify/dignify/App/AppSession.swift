@@ -46,6 +46,11 @@ final class AppSession {
     /// **서버 삭제가 성공한 뒤에만 넣는다.** 세션 한정이라 영속화하지 않는다.
     var deletedPickIds: Set<Int> = []
 
+    /// 픽 🔥·제목 수정의 낙관적 값(유저 픽 id 기준). 같은 픽이 메인·전체보기·상세에 각자 카드로 들고 있어서
+    /// 한 곳에서 바꾼 게 다른 곳에도 보이게 여기 한 벌만 둔다. 세션 한정 — 다시 받으면 서버 값과 같아진다.
+    var pickFires: [Int: PickFire] = [:]
+    var pickTitles: [Int: String?] = [:]
+
     /// 현재 선택된 탭. MainTabView가 소유·바인딩하고, 피드가 "지금 피드 탭인가"를
     /// 결정적으로 판단해 다른 탭에 있을 때 오디오를 켜지 않도록 쓴다.
     /// (onAppear/onDisappear는 TabView에서 신뢰할 수 없어 이 값으로 대체.)

@@ -4407,6 +4407,325 @@
           }
         }
       }
+    },
+    "Dignify's pick %lld/%lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 픽 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%@ week %lld picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld주차 주간 추천"
+          }
+        }
+      }
+    },
+    "Dignify's pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 픽"
+          }
+        }
+      }
+    },
+    "@%@'s pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@의 픽"
+          }
+        }
+      }
+    },
+    "@%@'s other picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@의 다른 픽"
+          }
+        }
+      }
+    },
+    "More from Dignify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 다른 픽"
+          }
+        }
+      }
+    },
+    "Past weekly picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 주간 추천"
+          }
+        }
+      }
+    },
+    "Remove 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 취소"
+          }
+        }
+      }
+    },
+    "Give 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 보내기"
+          }
+        }
+      }
+    },
+    "Couldn't delete. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제하지 못했어요. 다시 시도해주세요."
+          }
+        }
+      }
+    },
+    "Picks that match your taste" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 취향과 겹치는 Pick"
+          }
+        }
+      }
+    },
+    "New picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로 올라온 Pick"
+          }
+        }
+      }
+    },
+    "New pick uploaded!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 픽 업로드 성공!"
+          }
+        }
+      }
+    },
+    "Play all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 재생"
+          }
+        }
+      }
+    },
+    "Cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버"
+          }
+        }
+      }
+    },
+    "One-line intro (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 줄 소개 (선택)"
+          }
+        }
+      }
+    },
+    "New pick settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 픽 설정"
+          }
+        }
+      }
+    },
+    "e.g. Songs for a rainy commute home" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예) 비 오는 날 퇴근길에 듣는 노래"
+          }
+        }
+      }
+    },
+    "Change cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버 바꾸기"
+          }
+        }
+      }
+    },
+    "Please upload a different photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사진을 업로드해 주세요"
+          }
+        }
+      }
+    },
+    "This photo can't be used as a cover because it doesn't follow our community guidelines." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커뮤니티 가이드라인에 맞지 않기 때문에,\n커버로 쓸 수 없는 사진이에요."
+          }
+        }
+      }
+    },
+    "Album cover of your picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고른 곡의 앨범 커버"
+          }
+        }
+      }
+    },
+    "My photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 사진"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가"
+          }
+        }
+      }
+    },
+    "Use album as cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범으로 커버 설정"
+          }
+        }
+      }
+    },
+    "Use photo as cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진으로 커버 설정"
+          }
+        }
+      }
+    },
+    "Choose cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버 고르기"
+          }
+        }
+      }
+    },
+    "Add photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 추가"
+          }
+        }
+      }
+    },
+    "Couldn't upload the photo. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 올리지 못했어요. 다시 시도해주세요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

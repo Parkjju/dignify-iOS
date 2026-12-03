@@ -18,6 +18,8 @@ nonisolated struct Endpoint {
     var query: [URLQueryItem] = []
     var body: Encodable? = nil
     var needsAuth: Bool = true             // false면 Bearer 미주입 (/auth/apple, /auth/refresh)
+    /// JSON이 아닌 바디(멀티파트 업로드). 있으면 `body`보다 우선한다.
+    var rawBody: (data: Data, contentType: String)? = nil
 }
 
 // MARK: - APIError
@@ -126,7 +128,10 @@ actor APIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
-        if let body = endpoint.body {
+        if let raw = endpoint.rawBody {
+            request.setValue(raw.contentType, forHTTPHeaderField: "Content-Type")
+            request.httpBody = raw.data
+        } else if let body = endpoint.body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSON.encoder.encode(AnyEncodable(body))
         }

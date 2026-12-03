@@ -7,7 +7,22 @@ import StoreKit
 enum FeedMode: Equatable {
     case normal
     /// 픽 탭에서 fullScreenCover로 덮는다. 목록 스크롤이 살아있고 닫기가 공짜다.
-    case pick(id: Int, nickname: String)
+    case pick(PickPlayback)
+}
+
+/// 픽 재생 한 번. 유저 픽은 `tracks` 없이 `GET /picks/{id}`로 받는다(서버가 여기서 재생 수를 센다).
+/// 에디터·주간은 그 엔드포인트가 없어 상세가 받아 둔 곡을 그대로 넘긴다.
+struct PickPlayback: Identifiable, Equatable {
+    let kind: API.PickCard.Kind
+    let pickId: Int
+    /// nil = Dignify(에디터·주간) — 배지 「Dignify의 픽 n/m」.
+    let nickname: String?
+    /// 상세에서 곡 행을 누르면 그 곡부터.
+    var start: Int = 0
+    var tracks: [API.FeedItem]? = nil
+
+    var id: String { "\(kind.rawValue)-\(pickId)-\(start)" }
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
 }
 
 struct FeedView: View {
@@ -118,8 +133,8 @@ struct FeedView: View {
     /// 같은 순서로 이어진다. cursor=nil이면 새 시드라 처음부터 다시 나온다.
     private func loadInitialFeed(force: Bool = false) async {
         guard force || feedList.isEmpty else { return }
-        if case .pick(let id, _) = mode {
-            await loadPick(id: id)
+        if case .pick(let playback) = mode {
+            await loadPick(playback)
             return
         }
         isLoading = true
@@ -168,13 +183,18 @@ struct FeedView: View {
 
     /// 픽 재생. 30곡 상한 덕에 한 응답에 다 오므로 커서도 페이지네이션도 없다.
     /// items가 피드와 같은 스키마라 매핑 없이 그대로 꽂는다.
-    private func loadPick(id: Int) async {
+    private func loadPick(_ playback: PickPlayback) async {
         isLoading = true
         loadFailed = false
         do {
-            let res = try await session.api.send(.pickDetail(id: id), as: API.PickDetail.self)
-            feedList = res.items.map(Feed.init)
-            currentIndex = 0
+            let items: [API.FeedItem]
+            if let tracks = playback.tracks {
+                items = tracks
+            } else {
+                items = try await session.api.send(.pickDetail(id: playback.pickId), as: API.PickDetail.self).items
+            }
+            feedList = items.map(Feed.init)
+            currentIndex = min(playback.start, max(feedList.count - 1, 0))
             nextCursor = nil
             prefetchArtwork(from: currentIndex)
             // currentIndex가 0 그대로면 .onChange(of:currentIndex)가 안 터진다. 직접 갱신하지 않으면
@@ -742,8 +762,12 @@ struct FeedView: View {
                 default: badgePill("This week's set \(currentIndex + 1)/\(prefixCount)")
                 }
             }
-        case .pick(_, let nickname):
-            badgePill("@\(nickname)'s pick \(currentIndex + 1)/\(feedList.count)")
+        case .pick(let playback):
+            if let nickname = playback.nickname {
+                badgePill("@\(nickname)'s pick \(currentIndex + 1)/\(feedList.count)")
+            } else {
+                badgePill("Dignify's pick \(currentIndex + 1)/\(feedList.count)")
+            }
         }
     }
 

@@ -38,14 +38,22 @@ struct PickComposeView: View {
     @State private var titleText = ""
     @State private var isPosting = false
     @State private var errorMessage: String?
-    /// 제목 단계 미리보기의 `@닉네임`용. 요청이 실패해도 화면은 막지 않는다.
-    @State private var myNickname = ""
+    /// 「올리기」 실패. 시트는 그대로 두고(입력 유지) 토스트만 — 다시 누르면 재시도.
+    /// 시트가 `MainTabView` 토스트를 덮으므로 이 화면이 직접 그린다.
+    @State private var postFailToast: DSToastItem?
+    /// 한 줄 소개(선택). 최대 100자·줄바꿈 3개 — 서버도 같은 규칙으로 막는다.
+    @State private var descText = ""
+    /// 앨범(= 첫 곡 커버, 저장 안 함) 또는 「내 사진」 한 장.
+    @State private var cover: ComposeCover = .album
+    /// 새 픽 설정에서 ≡로 순서를 바꿨나(PostHog `reordered`).
+    @State private var reordered = false
+    @State private var showCoverPicker = false
+    /// 「올리기」 때 서버가 사진을 검수로 막았다(422 `PICK_COVER_BLOCKED`).
+    @State private var showCoverBlocked = false
+    @FocusState private var focusedField: SettingsField?
     /// 한 번에 한 곡만 무는 단발 미리듣기. `onListen`을 안 붙였으므로 청취 집계에 안 들어간다 —
     /// 여긴 곡을 고르는 자리지 듣는 자리가 아니라서 피드 청취율을 오염시키면 안 된다.
     @State private var audio = FeedAudioController()
-    /// 미리보기 카드가 `PickCard`를 그대로 쓰는데 zoom 전환 네임스페이스를 요구한다.
-    /// 여기선 전환이 없어서 쓰이지 않는다.
-    @Namespace private var previewNamespace
 
     private let maxTracks = 30
 
@@ -250,40 +258,45 @@ struct PickComposeView: View {
         .overlay(alignment: .top) { Divider().opacity(0.6) }
     }
 
-    // MARK: - Title step
+    // MARK: - 새 픽 설정 (제목 단계 대체 — app-changes 「Picks 화면 개선 1.0」 7번)
 
+    private enum SettingsField: Hashable { case title, desc }
+
+    /// 커버 · 제목 · 한 줄 소개 · N곡(≡ 순서 변경) · 올리기. 곡 순서 바꾸기가 `List`의 `onMove`라 화면 전체가 `List`다.
     private var titleStep: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    sectionLabel("Preview")
-                    cardPreview
-                    HStack {
-                        Text("Title")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DSColor.textSecondary)
-                        Spacer()
-                        Text(verbatim: "\(titleText.count) / \(PickTitle.maxLength)")
-                            .font(.system(size: 12))
-                            .foregroundStyle(titleText.count >= PickTitle.maxLength
-                                             ? DSColor.destructive : DSColor.textTertiary)
-                            .monospacedDigit()
+            List {
+                Group {
+                    VStack(alignment: .leading, spacing: 0) {
+                        fieldLabel("Cover")
+                        coverButton
+                        fieldLabel("Title").padding(.top, 24)
+                        titleField
+                        fieldLabel("One-line intro (optional)").padding(.top, 24)
+                        descField
+                        fieldLabel("\(selected.count) tracks").padding(.top, 24)
                     }
-                    .padding(.top, 24)
-                    .padding(.bottom, 8)
-                    titleField
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(DSTypography.caption)
-                            .foregroundStyle(DSColor.destructive)
-                            .padding(.top, 8)
+                    .listRowInsets(EdgeInsets(top: 20, leading: 20, bottom: 4, trailing: 20))
+                    ForEach(selected) { track in
+                        settingsTrackRow(track)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 12))
                     }
-                    sectionLabel("\(selected.count) tracks").padding(.top, 24)
-                    trackList
+                    .onMove(perform: moveTracks)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 20)
-                .padding(.bottom, 24)
+                .listRowSeparator(.hidden)
+                .listRowBackground(DSColor.background)
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            // ≡ 손잡이만 보이게 늘 편집 상태(삭제 버튼은 `onDelete`가 없어 안 나온다).
+            .environment(\.editMode, .constant(.active))
+            .overlay(alignment: .bottom) {
+                if let toast = postFailToast {
+                    DSToast(item: toast, onDone: {
+                        if postFailToast?.id == toast.id { postFailToast = nil }
+                    }, bottomInset: 8)
+                }
             }
             Button { post() } label: {
                 Text(isPosting ? "Posting…" : "Post")
@@ -295,117 +308,142 @@ struct PickComposeView: View {
             }
             .buttonStyle(.plain)
             .disabled(isPosting)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .background(DSColor.background)
-            .overlay(alignment: .top) { Divider().opacity(0.6) }
         }
         .background(DSColor.background)
-        .navigationTitle("Title")
+        .navigationTitle("New pick settings")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func sectionLabel(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.system(size: 12, weight: .semibold))
-            .tracking(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(DSColor.textTertiary)
-            .padding(.bottom, 10)
-    }
-
-    /// 재생 순서를 번호로 확인하는 자리. 고르는 목록에선 번호 배지가 행 오른쪽 끝에 있어
-    /// 순서를 위에서 아래로 훑기 어렵다.
-    private var trackList: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(selected.enumerated()), id: \.element.trackId) { index, track in
-                HStack(spacing: 12) {
-                    Text(verbatim: "\(index + 1)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(DSColor.border)
-                        .frame(width: 16)
-                    AsyncImage(url: track.artworkUrl.itunesArtworkURL(size: 200)) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: {
-                        DSColor.surface
-                    }
-                    .frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(track.trackName)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DSColor.textPrimary)
-                            .lineLimit(1)
-                        Text(track.artistName)
-                            .font(.system(size: 12))
-                            .foregroundStyle(DSColor.textTertiary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                }
+        .navigationDestination(isPresented: $showCoverPicker) {
+            PickCoverPicker(firstTrack: selected.first, current: cover) { cover = $0 }
+        }
+        // 검수 차단 — 버튼 한 칸, 딤 탭으로 안 닫힌다. 확인 = 커버 고르기.
+        .overlay {
+            if showCoverBlocked {
+                DSConsentPopup(title: String(localized: "Please upload a different photo"),
+                               message: "This photo can't be used as a cover because it doesn't follow our community guidelines.",
+                               declineLabel: nil,
+                               acceptLabel: "OK",
+                               onAccept: {
+                                   showCoverBlocked = false
+                                   openCoverPicker()
+                               },
+                               onDecline: {})
             }
         }
     }
 
-    /// 목록에 실제로 깔릴 모습. **목록 카드를 그대로 쓴다** — 손으로 다시 그리면 카드가
-    /// 바뀔 때마다 여기가 조용히 낡는다(반응이 🔥 알약이 된 뒤에도 옛 `+` 원이 남아 있었고,
-    /// 순서도 커버가 제목 위로 뒤집혀 있었다).
-    ///
-    /// **탭은 통째로 막는다** — 재생·반응·공유·`···`가 전부 여기선 뜻이 없다.
-    private var cardPreview: some View {
-        PickCard(pick: previewPick,
-                 zoomNamespace: previewNamespace,
-                 onPlay: {},
-                 onReact: nil,
-                 onMenu: {})
-            .allowsHitTesting(false)
-            // 카드가 좌우 16을 스스로 갖는데 이 화면도 16을 준다 — 되돌려야 목록에서와 같은 폭이 된다.
-            .padding(.horizontal, -16)
+    private func fieldLabel(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(DSColor.textSecondary)
+            .padding(.bottom, 8)
     }
 
-    /// 아직 서버에 없는 픽을 카드에 먹이기 위한 임시 값. `pickId`는 안 쓰인다(탭이 막혀 있다).
-    /// `title`을 `normalized`로 넘기므로 비우면 카드가 폴백을 조립한다 — 목록에서 볼 모습 그대로다.
-    private var previewPick: API.Pick {
-        API.Pick(pickId: 0,
-                 title: PickTitle.normalized(titleText),
-                 nickname: myNickname,
-                 isMine: true,
-                 isOfficial: false,
-                 createdAt: .now,
-                 trackCount: selected.count,
-                 distinctArtistCount: Set(selected.map(\.artistName)).count,
-                 firstArtistName: selected.first?.artistName ?? "",
-                 firstTrackName: selected.first?.trackName ?? "",
-                 thumbnails: selected.prefix(3).map(\.artworkUrl),
-                 reactions: [:],
-                 myReaction: nil)
+    /// 커버 96 + 오른쪽 아래 ✎ 배지 → 커버 고르기.
+    private var coverButton: some View {
+        Button(action: openCoverPicker) {
+            RemoteImage(url: coverURL?.itunesArtworkURL(size: 300)) { DSColor.surface }
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 96, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DSColor.textPrimary)
+                        .frame(width: 28, height: 28)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .background(Color.white.opacity(0.82), in: Circle())
+                        .padding(6)
+                }
+        }
+        .buttonStyle(PickPressStyle(scale: 0.96))
+        .accessibilityLabel("Change cover")
+    }
+
+    private var coverURL: String? {
+        switch cover {
+        case .album: selected.first?.artworkUrl
+        case .photo(let photo): photo.url
+        }
     }
 
     private var titleField: some View {
-        // 플레이스홀더 = 비웠을 때 실제로 나올 제목. 그래서 별도 안내 문구가 필요 없다.
-        TextField(placeholderTitle, text: $titleText)
+        // 플레이스홀더 = 비웠을 때 실제로 저장될 제목(새 첫 곡 기준).
+        TextField("", text: $titleText, prompt: Text(placeholderTitle).foregroundStyle(DSColor.textTertiary))
             .font(.system(size: 15))
             .foregroundStyle(DSColor.textPrimary)
             .tint(DSColor.brand)
+            .focused($focusedField, equals: .title)
+            .submitLabel(.done)
             .onChange(of: titleText) { _, text in
-                // Swift는 grapheme, Postgres varchar는 code point로 세므로 길이 합의는 포기하고
-                // 클라가 자르고 서버는 컬럼 상한만 지킨다.
+                // Swift는 grapheme, Postgres varchar는 code point로 세므로 클라가 자르고 서버는 컬럼 상한만 지킨다.
                 if text.count > PickTitle.maxLength {
                     titleText = String(text.prefix(PickTitle.maxLength))
                 }
             }
             .padding(.horizontal, 16)
             .frame(height: 48)
-            .background(DSColor.surface, in: RoundedRectangle(cornerRadius: DSRadius.medium, style: .continuous))
+            .modifier(OutlineField(focused: focusedField == .title))
     }
 
-    /// 선택한 곡들로 조립한 폴백 제목. 서버엔 저장하지 않는다.
+    private var descField: some View {
+        TextField("", text: $descText,
+                  prompt: Text("e.g. Songs for a rainy commute home").foregroundStyle(DSColor.textTertiary),
+                  axis: .vertical)
+            .font(.system(size: 15))
+            .foregroundStyle(DSColor.textPrimary)
+            .tint(DSColor.brand)
+            .focused($focusedField, equals: .desc)
+            .onChange(of: descText) { _, text in
+                let limited = PickDescription.limited(text)
+                if limited != text { descText = limited }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(minHeight: 48)
+            .modifier(OutlineField(focused: focusedField == .desc))
+    }
+
+    private func settingsTrackRow(_ track: PickTrack) -> some View {
+        HStack(spacing: 12) {
+            RemoteImage(url: track.artworkUrl.itunesArtworkURL(size: 200)) { DSColor.surface }
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(track.trackName)
+                    .font(DSTypography.bodyMedium)
+                    .foregroundStyle(DSColor.textPrimary)
+                    .lineLimit(1)
+                Text(track.artistName)
+                    .font(.system(size: 13))
+                    .foregroundStyle(DSColor.textTertiary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    /// 선택한 곡들로 조립한 폴백 제목. 제목을 비우면 이 값을 그대로 저장한다.
     private var placeholderTitle: String {
         guard let first = selected.first else { return "" }
         return PickTitle.fallback(firstTrack: first.trackName,
                                   firstArtist: first.artistName,
                                   trackCount: selected.count,
                                   distinctArtistCount: Set(selected.map(\.artistName)).count)
+    }
+
+    /// 앨범 커버는 상태가 아니라 「지금 첫 곡」이라 순서만 바꾸면 따라간다. 사진 커버는 그대로.
+    private func moveTracks(from source: IndexSet, to destination: Int) {
+        selected.move(fromOffsets: source, toOffset: destination)
+        reordered = true
+    }
+
+    private func openCoverPicker() {
+        focusedField = nil
+        PostHogSDK.shared.capture("pick_cover_opened")
+        showCoverPicker = true
     }
 
     // MARK: - Actions
@@ -458,10 +496,7 @@ struct PickComposeView: View {
             return
         }
         guard !crateLoaded else { return }
-        // 미리보기 닉네임은 하입 목록과 같이 받아온다 — 나란히 쏴서 대기가 겹치게.
-        async let profile = try? session.api.send(.myProfile, as: API.UserProfile.self)
         let res = try? await session.api.send(.myHypes(), as: API.HypeListResponse.self)
-        myNickname = await profile?.nickname ?? ""
         crate = res?.items.map(PickTrack.init) ?? []
         crateCursor = res?.nextCursor
         crateLoaded = true
@@ -510,28 +545,41 @@ struct PickComposeView: View {
     private func post() {
         guard !selected.isEmpty, !isPosting else { return }
         isPosting = true
-        errorMessage = nil
-        let title = PickTitle.normalized(titleText)
+        postFailToast = nil
+        // 비우면 플레이스홀더(폴백 제목)를 그대로 저장한다 — 1.4.0 카드엔 폴백을 다시 만들 재료가 없다.
+        let title = PickTitle.normalized(titleText) ?? PickTitle.normalized(placeholderTitle)
+        let description = PickTitle.normalized(descText)
+        let coverPhotoId: Int? = if case .photo(let photo) = cover { photo.id } else { nil }
         // 하입 목록에 없는 곡 = 검색으로 찾아 넣은 곡. 이 값이 0에 수렴하면 통합 목록의
         // 검색 소스는 죽은 코드고, 높으면 검색 품질이 시급해진다.
         let crateIds = Set(crate.map(\.trackId))
         let fromSearch = selected.filter { !crateIds.contains($0.trackId) }.count
         Task {
             do {
-                try await session.api.send(.createPick(title: title, trackIds: selected.map(\.trackId)))
+                try await session.api.send(.createPick(title: title, trackIds: selected.map(\.trackId),
+                                                       description: description, coverPhotoId: coverPhotoId))
                 PostHogSDK.shared.capture("pick_created", properties: [
                     "track_count": selected.count,
-                    "has_title": title != nil,
+                    "has_title": PickTitle.normalized(titleText) != nil,
                     "from_search_count": fromSearch,
+                    "has_desc": description != nil,
+                    "cover_type": coverPhotoId == nil ? "album" : "photo",
+                    "reordered": reordered,
                 ])
                 await onCreated()
                 dismiss()
+            } catch APIError.server(let code, _, _) where code == "PICK_COVER_BLOCKED" {
+                // 차단된 사진은 서버가 「내 사진」에서 뺐다. 커버를 앨범으로 돌리고 팝업 → 커버 고르기.
+                cover = .album
+                showCoverBlocked = true
+                capturePostFailure("blocked")
             } catch APIError.server(_, let message, _) {
-                errorMessage = message   // 금칙어 필터 등 서버 판정을 그대로 보여준다.
+                // 금칙어 필터 등 서버 판정 문구가 있으면 그것을, 없으면 일반 실패 문구.
+                postFailToast = DSToastItem(title: message.isEmpty ? String(localized: "Couldn't post. Try again.") : message)
                 // 마지막 단계까지 와서 못 낸 사람은 이탈로만 보이고 이유가 안 남는다.
                 capturePostFailure("server")
             } catch {
-                errorMessage = String(localized: "Couldn't post. Try again.")
+                postFailToast = DSToastItem(title: String(localized: "Couldn't post. Try again."))
                 capturePostFailure("network")
             }
             isPosting = false

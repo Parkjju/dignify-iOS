@@ -83,7 +83,8 @@ struct DSNoticePopup: View {
 struct DSConsentPopup: View {
     let title: String
     let message: LocalizedStringKey
-    let declineLabel: LocalizedStringKey
+    /// nil이면 버튼 한 칸(검수 차단 팝업 「확인」).
+    let declineLabel: LocalizedStringKey?
     var acceptLabel: LocalizedStringKey = "Notify me"
     let onAccept: () -> Void
     let onDecline: () -> Void
@@ -105,14 +106,16 @@ struct DSConsentPopup: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 10) {
-                    Button(action: onDecline) {
-                        Text(declineLabel)
-                            .font(DSTypography.body)
-                            .foregroundStyle(DSColor.textTertiary)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
+                    if let declineLabel {
+                        Button(action: onDecline) {
+                            Text(declineLabel)
+                                .font(DSTypography.body)
+                                .foregroundStyle(DSColor.textTertiary)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                     Button(action: onAccept) {
                         Text(acceptLabel)
                             .font(.system(size: 15, weight: .semibold))
