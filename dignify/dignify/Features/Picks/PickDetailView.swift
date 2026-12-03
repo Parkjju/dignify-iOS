@@ -33,16 +33,32 @@ struct PickDetailView: View {
     private var title: String { PickBoard.title(pick, in: session) }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                hero
-                playRow.padding(.top, 24)
-                tracksSection.padding(.top, 32)
-                othersSection
+        // 상세·다른 픽을 다 받은 뒤에 한 번에 그린다. 카드 값으로 먼저 그리면 장르 칩·소개·곡 목록이
+        // 차례로 끼어들며 화면이 출렁인다(프로필에서 들어올 땐 카드에 장르·소개가 아예 없다).
+        // ZStack으로 정체성을 고정해야 분기가 바뀌어도 `.task`가 취소되지 않는다.
+        ZStack {
+            if detail != nil {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        hero
+                        playRow.padding(.top, 24)
+                        tracksSection.padding(.top, 32)
+                        othersSection
+                    }
+                    .padding(.bottom, 40)
+                }
+                .ignoresSafeArea(edges: .top)
+                .transition(.opacity)
+            } else if loadFailed {
+                Button { Task { await load() } } label: {
+                    Label("Try again", systemImage: "arrow.clockwise").font(.system(size: 14))
+                }
+                .foregroundStyle(.white.opacity(0.75))
+            } else {
+                ProgressView().tint(.white)
             }
-            .padding(.bottom, 40)
         }
-        .ignoresSafeArea(edges: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DSColor.pickBackground)
         .pickNavigation(title: nil)
         .navigationDestination(item: $next) { PickRouteView(route: $0) }
@@ -217,13 +233,6 @@ struct PickDetailView: View {
                     }
                 }
             }
-        } else if loadFailed {
-            Button { Task { await load() } } label: {
-                Label("Try again", systemImage: "arrow.clockwise").font(.system(size: 14))
-            }
-            .foregroundStyle(.white.opacity(0.75))
-        } else {
-            ProgressView().tint(.white).padding(.top, 24)
         }
     }
 
@@ -290,18 +299,24 @@ struct PickDetailView: View {
 
     // MARK: - Actions
 
+    /// 상세와 다른 픽 첫 페이지를 나란히 받아 같이 넣는다. 다른 픽은 실패해도 화면은 연다(섹션만 없다).
     private func load() async {
         loadFailed = false
+        async let detailRequest = session.api.send(.pickBoardDetail(kind: card.kind.rawValue, id: card.pickId),
+                                                   as: API.PickBoardDetail.self)
+        async let othersRequest = try? session.api.send(.pickOthers(kind: card.kind.rawValue, id: card.pickId, cursor: nil),
+                                                        as: API.PickCardPage.self)
         do {
-            detail = try await session.api.send(.pickBoardDetail(kind: card.kind.rawValue, id: card.pickId),
-                                                as: API.PickBoardDetail.self)
+            let loaded = try await detailRequest
+            let page = await othersRequest
+            withAnimation(.easeOut(duration: 0.2)) {
+                others = page?.items ?? []
+                detail = loaded
+            }
         } catch {
+            _ = await othersRequest
             loadFailed = true
-            return
         }
-        let page = try? await session.api.send(.pickOthers(kind: card.kind.rawValue, id: card.pickId, cursor: nil),
-                                               as: API.PickCardPage.self)
-        others = page?.items ?? []
     }
 
     private func play(from index: Int, mode: String) {
