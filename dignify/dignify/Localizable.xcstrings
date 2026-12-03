@@ -4726,6 +4726,50 @@
           }
         }
       }
+    },
+    "Picks has a new look: picks that match your taste up top, the newest ones below." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picks 화면이 새로워졌어요. 위에는 내 취향과 겹치는 픽, 아래에는 새로 올라온 픽이 보여요."
+          }
+        }
+      }
+    },
+    "Tap a pick to see its tracks first, then play it all or start from any track." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽을 누르면 곡 목록부터 보여 드려요. 전체 재생도, 원하는 곡부터 듣기도 할 수 있어요."
+          }
+        }
+      }
+    },
+    "When you make a pick, add a one-line intro, reorder tracks, and use your own photo as the cover." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽을 만들 때 한 줄 소개를 쓰고, 곡 순서를 바꾸고, 내 사진을 커버로 쓸 수 있어요."
+          }
+        }
+      }
+    },
+    "Press and hold a pick card to report, block, rename, or delete." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽 카드를 길게 누르면 신고·차단이나 제목 수정·삭제를 할 수 있어요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
