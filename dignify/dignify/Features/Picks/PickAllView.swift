@@ -67,7 +67,7 @@ struct PickAllView: View {
         .pickNavigation(title: title)
         .navigationDestination(item: $next) { PickRouteView(route: $0) }
         .pickMenu(target: $menuTarget)
-        .connectionLostPopup(isPresented: $showConnectionLost)
+        .connectionLostPopup(isPresented: $showConnectionLost, screen: "pick_all")
         .task {
             guard items.isEmpty else { return }
             PostHogSDK.shared.capture("pick_all_viewed", properties: ["section": section.analyticsName])

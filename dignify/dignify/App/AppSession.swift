@@ -19,6 +19,13 @@ final class AppSession {
     /// 게이트 지점들이 true로 올리고, MainTabView가 시트로 관찰한다.
     var pendingSignIn = false
 
+    /// 게스트가 막힌 자리에서 부른다. `source` = 하려던 일(`like`·`track_detail`·`pick_create`…).
+    /// 뒤이은 `signed_in`과 이으면 무엇이 로그인으로 이어지는지 보인다.
+    func requestSignIn(source: String) {
+        PostHogSDK.shared.capture("sign_in_prompted", properties: ["source": source])
+        pendingSignIn = true
+    }
+
     /// 하입 상태 변경 브로드캐스트(trackId → 최신 하입 여부). 하입을 토글하는 화면이
     /// 기록하고, 같은 트랙을 들고 있는 다른 화면(피드↔마이페이지)이 관찰해 UI를 맞춘다.
     var hypeState: [Int: Bool] = [:]

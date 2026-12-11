@@ -278,7 +278,7 @@ struct PickDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 // 곡 상세는 로그인 유저용이다(피드의 `···`와 같다).
-                if session.authState == .guest { session.pendingSignIn = true } else { trackDetail = TrackRef(id: track.trackId) }
+                if session.authState == .guest { session.requestSignIn(source: "track_detail") } else { trackDetail = TrackRef(id: track.trackId) }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18))
@@ -341,7 +341,12 @@ struct PickDetailView: View {
             }
         } catch {
             _ = await othersRequest
-            if case APIError.server("PICK_DOES_NOT_EXIST", _, _) = error { isGone = true }
+            if case APIError.server("PICK_DOES_NOT_EXIST", _, _) = error, !isGone {
+                isGone = true
+                PostHogSDK.shared.capture("pick_unavailable", properties: [
+                    "pick_id": card.pickId, "kind": card.kind.rawValue, "source": source,
+                ])
+            }
             loadFailed = true
         }
     }

@@ -121,7 +121,7 @@ extension AppSession {
     func toggleFire(_ card: API.PickCard, location: String) {
         guard card.kind == .user, !card.isMine else { return }
         if authState == .guest {
-            pendingSignIn = true
+            requestSignIn(source: "pick_reaction")
             return
         }
         let before = fire(of: card)
@@ -432,7 +432,7 @@ private struct PickMenuHost: ViewModifier {
                 guard card.kind == .user else { return }
                 // 게스트는 메뉴 안의 셋을 하나도 끝까지 못 한다(옛 목록과 같은 판단).
                 if session.authState == .guest {
-                    session.pendingSignIn = true
+                    session.requestSignIn(source: "pick_menu")
                     return
                 }
                 PostHogSDK.shared.capture("pick_menu_opened", properties: [

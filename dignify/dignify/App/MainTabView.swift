@@ -102,7 +102,7 @@ private struct GuestSignInPromptView: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
             Button {
-                session.pendingSignIn = true
+                session.requestSignIn(source: "mypage")
             } label: {
                 Text("Find my taste")
                     .font(DSTypography.headline)

@@ -83,6 +83,7 @@
 - [x] `../dignify-web` 배포됨(2026-12-10). Apple이 새 연결 파일을 받아 간 뒤(`https://app-site-association.cdn-apple.com/a/v1/dignify.web.app`에 앱 ID가 보이면) **앱을 새로 설치해서** 링크를 확인한다. 안드로이드는 안내 페이지 → Play까지만
 - [ ] Xcode Signing & Capabilities에 Associated Domains(`applinks:dignify.web.app`)가 잡혔는지
 - [ ] 기기 확인: 링크(앱이 꺼졌을 때·켜졌을 때·다른 픽 상세를 보던 중·재생 중) · 게스트가 픽 재생 중 좋아요 → 재생이 닫히고 로그인 시트 · 수정 뒤 메인·전체보기·상세·프로필이 모두 바뀌는지
+- 빌드 35: 이벤트 추가 — `pick_edit_opened`·`pick_edit_failed`·`pick_unavailable`·`sign_in_prompted`·`network_error_shown`, `pick_edited`·`pick_created`·`pick_shared` 속성 보강. 정본은 `../09_analytics_queries.md`
 - 실패한 사진은 명세대로 「내 사진」에 남긴다(QA 130행과 반대, 기획 확인)
 - [ ] 기기 확인 → 빌드 번호 올려 TestFlight
 

@@ -489,7 +489,7 @@ struct FeedView: View {
                     .foregroundStyle(DSColor.brand)
                 } else if !activeQuery.isEmpty {
                     Button("Request \"\(activeQuery)\"") {
-                        if requireAccount() { showRequestSheet = true }
+                        if requireAccount(for: "artist_request") { showRequestSheet = true }
                     }
                     .foregroundStyle(DSColor.brand)
                     Button("Back to feed") { clearSearch() }
@@ -1137,7 +1137,7 @@ struct FeedView: View {
                 coachOpacity: max(0, 1 - abs(offset) / (size.height / 4)),
                 burstToken: burstCounts[feed.trackId] ?? 0,
                 onToggleHype: { toggleHype(for: feed) },
-                onOpenDetail: { if requireAccount() { detailTarget = DetailTarget(id: feed.trackId) } },
+                onOpenDetail: { if requireAccount(for: "track_detail") { detailTarget = DetailTarget(id: feed.trackId) } },
                 onShare: { shareTrack(feed) },
                 onActionsFrame: { actionsFrames[feed.trackId] = $0 }
             )
@@ -1147,9 +1147,9 @@ struct FeedView: View {
     }
 
     /// 게스트가 계정 기능을 시도하면 로그인 시트를 띄우고 false를 반환한다.
-    private func requireAccount() -> Bool {
+    private func requireAccount(for source: String) -> Bool {
         if session.authState == .guest {
-            session.pendingSignIn = true
+            session.requestSignIn(source: source)
             return false
         }
         return true
@@ -1381,7 +1381,7 @@ struct FeedView: View {
     }
 
     private func toggleHype(for feed: Feed) {
-        guard requireAccount() else { return }
+        guard requireAccount(for: "like") else { return }
         guard let index = feedList.firstIndex(where: { $0.trackId == feed.trackId }) else { return }
         let target = !feedList[index].isHyped
         setHype(trackId: feed.trackId, to: target)
@@ -1503,7 +1503,7 @@ struct FeedView: View {
             // 게스트는 코치마크 더블탭 한 번만 시트 없이 받는다. 곡 id를 기기에 두고 로그인하면
             // AppSession이 서버에 올린다. 두 번째부터는 지금처럼 로그인 시트.
             guard coaching else {
-                session.pendingSignIn = true
+                session.requestSignIn(source: "like")
                 return
             }
             UserDefaults.standard.set(trackId, forKey: AppSession.guestHypeKey)

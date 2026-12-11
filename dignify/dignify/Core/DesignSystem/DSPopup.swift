@@ -1,4 +1,5 @@
 import SwiftUI
+import PostHog
 
 /// 앱 팝업의 딤 + 카드 자리(디자인 `components/popup` 「띄우기·닫기 모션」).
 /// 딤과 카드를 **따로** 움직인다 — 통째로 페이드하면 카드가 뜨는 순간이 안 읽힌다.
@@ -80,13 +81,16 @@ struct DSNoticePopup: View {
 
 extension View {
     /// 네트워크 연결 실패 안내(1.4.0 QA 31·129·144행). 입력값이 남는 화면에서 쓴다 — 확인하고 다시 누르면 된다.
-    func connectionLostPopup(isPresented: Binding<Bool>) -> some View {
+    func connectionLostPopup(isPresented: Binding<Bool>, screen: String) -> some View {
         overlay {
             if isPresented.wrappedValue {
                 DSNoticePopup(title: "Network connection lost",
                               message: "Check your Wi-Fi or mobile data.",
                               onDismiss: { withAnimation { isPresented.wrappedValue = false } })
             }
+        }
+        .onChange(of: isPresented.wrappedValue) { _, shown in
+            if shown { PostHogSDK.shared.capture("network_error_shown", properties: ["screen": screen]) }
         }
     }
 }

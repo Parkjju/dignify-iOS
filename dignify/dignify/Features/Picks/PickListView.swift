@@ -275,7 +275,7 @@ struct PickListView: View {
     /// 게스트는 읽기·재생만. 게시는 로그인 시트로 보낸다.
     private func requireAccount() -> Bool {
         if session.authState == .guest {
-            session.pendingSignIn = true
+            session.requestSignIn(source: "pick_create")
             return false
         }
         return true
@@ -582,7 +582,9 @@ struct PickCard: View {
         isPreparingShare = true
         defer { isPreparingShare = false }
         // 시트를 연 순간만 잡는다. 실제로 어디에 올렸는지는 시스템이 안 알려준다.
-        PostHogSDK.shared.capture("pick_shared")
+        PostHogSDK.shared.capture("pick_shared", properties: [
+            "pick_id": pick.pickId, "kind": "user", "location": "profile",
+        ])
         let detail = try? await session.api.send(.pickDetail(id: pick.pickId), as: API.PickDetail.self)
         guard let image = await PickShareCard.render(pick: pick, tracks: detail?.items ?? []) else { return }
         shareImage = ShareImage(image: image)

@@ -48,6 +48,8 @@ struct PickComposeView: View {
     /// 고른 곡의 앨범(안 고르면 첫 곡) 또는 「내 사진」 한 장.
     @State private var cover: ComposeCover = .album(trackId: nil)
     @State private var editLoadFailed = false
+    /// 수정 화면에 들어올 때의 값. 무엇을 바꿨는지 `pick_edited`에 싣는다.
+    @State private var original: (title: String, desc: String, cover: ComposeCover)?
     /// 새 픽 설정에서 ≡로 순서를 바꿨나(PostHog `reordered`).
     @State private var reordered = false
     @State private var showCoverPicker = false
@@ -359,7 +361,7 @@ struct PickComposeView: View {
         .navigationDestination(isPresented: $showCoverPicker) {
             PickCoverPicker(tracks: selected, current: cover) { cover = $0 }
         }
-        .connectionLostPopup(isPresented: $showConnectionLost)
+        .connectionLostPopup(isPresented: $showConnectionLost, screen: "pick_settings")
         // 검수 차단 — 버튼 한 칸, 딤 탭으로 안 닫힌다. 확인 = 커버 고르기.
         .overlay {
             if showCoverBlocked {
@@ -622,6 +624,8 @@ struct PickComposeView: View {
                     "from_search_count": fromSearch,
                     "has_desc": description != nil,
                     "cover_type": coverPhotoId == nil ? "album" : "photo",
+                    // 앨범을 직접 골랐나. false면 첫 곡을 따라간 기본값(또는 사진)이다.
+                    "cover_chosen": coverTrackId != nil,
                     "reordered": reordered,
                 ])
                 await onCreated()
@@ -680,12 +684,18 @@ struct PickComposeView: View {
         // 자동 제목으로 올린 픽은 빈칸으로 연다 — 자동 제목은 30자를 넘을 수 있어 입력칸에 넣으면 잘린 채 저장된다.
         let title = detail.pick.title ?? ""
         titleText = title == placeholderTitle ? "" : title
+        original = (titleText, descText, cover)
+        PostHogSDK.shared.capture("pick_edit_opened", properties: ["pick_id": editingId])
     }
 
     /// 목록 카드들은 여기 값으로 바로 바뀌고, 상세·메인·프로필은 `pickEditToken`을 보고 다시 받는다.
     private func finishEditing(_ id: Int, title: String?) {
         PostHogSDK.shared.capture("pick_edited", properties: [
             "pick_id": id, "reordered": reordered, "has_desc": PickTitle.normalized(descText) != nil,
+            "title_changed": titleText != original?.title,
+            "desc_changed": descText != original?.desc,
+            "cover_changed": cover != original?.cover,
+            "cover_type": cover.albumTrack(in: selected) != nil ? "album" : "photo",
         ])
         session.pickTitles[id] = .some(title)
         session.pickCovers[id] = cover.url(in: selected)
@@ -695,7 +705,11 @@ struct PickComposeView: View {
     }
 
     private func capturePostFailure(_ reason: String) {
-        guard editingId == nil else { return }   // 만들기 퍼널에 수정 실패가 섞이지 않게.
+        // 만들기 퍼널에 수정 실패가 섞이지 않게 이름을 가른다.
+        if let editingId {
+            PostHogSDK.shared.capture("pick_edit_failed", properties: ["pick_id": editingId, "reason": reason])
+            return
+        }
         PostHogSDK.shared.capture("pick_submit_failed", properties: [
             "reason": reason,
             "track_count": selected.count,

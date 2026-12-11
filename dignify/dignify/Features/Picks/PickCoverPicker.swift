@@ -175,7 +175,7 @@ struct PickCoverPicker: View {
             Task { await upload(item) }
         }
         .task { await loadPhotos() }
-        .connectionLostPopup(isPresented: $showConnectionLost)
+        .connectionLostPopup(isPresented: $showConnectionLost, screen: "pick_cover")
     }
 
     private func header(_ title: LocalizedStringKey, action: (() -> Void)? = nil) -> some View {
