@@ -21,6 +21,7 @@ struct PickListView: View {
     @State private var showPushOffer = false
     /// 방금 픽을 올렸는가. 만들기 시트가 **완전히 닫힌 뒤** 토스트·알림 권유를 띄우려고 잠깐 들고 있는다.
     @State private var justCreatedPick = false
+    @State private var didLogView = false
 
     private var match: [API.PickCard] { visible(home?.match ?? []) }
     private var latest: [API.PickCard] { visible(home?.latest ?? []) }
@@ -37,12 +38,28 @@ struct PickListView: View {
             .background(DSColor.pickBackground)
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .bottom) { if home != nil, !(match.isEmpty && latest.isEmpty) { composeButton } }
-            // 탭에 **도달한** 사람 수(앱 실행당 첫 진입).
+            // 탭에 **도달한** 사람 수(앱 실행당 첫 진입). `.task`는 상세·다른 탭에서 돌아올 때마다 다시 돈다.
             .task {
-                PostHogSDK.shared.capture("pick_list_viewed")
+                if !didLogView {
+                    didLogView = true
+                    PostHogSDK.shared.capture("pick_list_viewed")
+                }
                 await load()
             }
-            .navigationDestination(item: $next) { PickRouteView(route: $0) }
+            // 다른 탭에서 돌아오면 새 픽·바뀐 닉네임을 받는다. 상세에서 돌아올 땐 순서가 바뀌지 않게 그대로 둔다.
+            // 아직 못 받았으면 위 `.task`가 받는다.
+            .onChange(of: session.selectedTab) { _, tab in
+                guard tab == .picks, home != nil else { return }
+                Task { await load(force: true) }
+            }
+            // 링크로 다른 픽을 열면 값만 바뀐다 — id가 없으면 앞 픽의 상세가 남는다.
+            .navigationDestination(item: $next) { PickRouteView(route: $0).id($0) }
+            .onChange(of: session.pendingPickLink, initial: true) { _, card in
+                guard let card else { return }
+                session.pendingPickLink = nil
+                next = .detail(card, source: "link", position: nil)
+            }
+            .onChange(of: session.pickEditToken) { Task { await load(force: true) } }
             .pickMenu(target: $menuTarget)
             // 게시 직후가 아니라 **시트가 닫힌 뒤**에 토스트·알림 권유. 시트 위에 띄우면 같이 사라진다.
             .sheet(isPresented: $showCompose, onDismiss: afterCompose) {
@@ -320,10 +337,8 @@ enum PickMenuAction {
     case cancel
     /// "기타"를 고른 것. 사유를 직접 받아야 해서 3뎁스(입력 폼)를 연다.
     case detail(API.Pick)
-    /// 내 픽의 "제목 수정"을 고른 것. 실제 수정이 아니라 **입력 폼을 열라는 뜻**이다.
-    case rename(API.Pick)
-    /// 입력 폼에서 저장을 누른 것. 마지막 인자가 nil이면 제목을 지운다(폴백으로 돌아간다).
-    case renamed(API.Pick, String?)
+    /// 내 픽의 "수정"을 고른 것. 새 픽 설정과 같은 화면(`PickComposeView(editing:)`)을 연다.
+    case edit(API.Pick)
     /// 마지막 인자는 유저가 직접 쓴 사유. `OTHER`에서만 채워진다.
     case report(API.Pick, String, String?)
     case block(API.Pick)
@@ -337,27 +352,23 @@ enum PickMenuAction {
 /// 한 시트 안에서 내용만 갈아끼우면 높이가 툭 바뀌면서 어디서 온 화면인지가 안 읽힌다.
 /// 전환 안전성은 `.sheet(onDismiss:)`가 보장한다 — 닫힘이 끝난 뒤에만 다음 것을 연다.
 struct PickMenuSheet: View {
-    enum Stage { case actions, reasons, detail, rename }
+    enum Stage { case actions, reasons, detail }
 
     let pick: API.Pick
     let stage: Stage
     let choose: (PickMenuAction) -> Void
-    /// 제목 수정 플레이스홀더. nil이면 옛 카드의 폴백 제목(1.4.0 카드엔 폴백 재료가 없다).
-    var placeholder: String? = nil
 
     /// 3뎁스(기타 사유) 입력. 서버 `detail VARCHAR(200)`과 맞춘 상한.
     @State private var detailText = ""
-    /// 제목 수정 입력. 상한은 작성 화면과 같은 `PickTitle.maxLength`(30 grapheme).
-    @State private var titleText = ""
     @FocusState private var focused: Bool
     private let maxLength = 200
 
     private var rowCount: Int {
         switch stage {
         case .reasons: 3
-        // 내 픽 = 제목 수정·삭제, 남의 픽 = 신고·차단. 양쪽 다 두 줄이라 분기가 필요 없다.
+        // 내 픽 = 수정·삭제, 남의 픽 = 신고·차단. 양쪽 다 두 줄이라 분기가 필요 없다.
         case .actions: 2
-        case .detail, .rename: 0
+        case .detail: 0
         }
     }
 
@@ -368,8 +379,6 @@ struct PickMenuSheet: View {
         // 입력 폼은 행 구조가 아니다. `ArtistRequestSheet`의 280에서 입력창이 2줄이라
         // 한 줄분(+22)만 더 준다 — 그 시트와 같아 보이게 하는 게 목적이다.
         if stage == .detail { return 302 }
-        // 제목은 한 줄이라 입력창이 신고 사유(2줄)보다 낮다. 글자 수 표시 한 줄분(+20)만 더 준다.
-        if stage == .rename { return 272 }
         return Metrics.top + CGFloat(rowCount) * Metrics.row
             + Metrics.gap + Metrics.cancel + Metrics.bottom
     }
@@ -393,8 +402,6 @@ struct PickMenuSheet: View {
                 // 여백은 `ArtistRequestSheet`와 똑같이 사방 24 한 번으로 준다.
                 // 바깥에서 top/bottom을 또 주면 그 시트와 수치가 어긋난다.
                 detailForm.padding(24)
-            } else if stage == .rename {
-                renameForm.padding(24)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     rows
@@ -410,7 +417,7 @@ struct PickMenuSheet: View {
         .presentationDetents([.height(sheetHeight)])
         // 입력 폼엔 안 띄운다 — `ArtistRequestSheet`에도 없고, 인디케이터가 차지하는
         // 위 20pt 때문에 제목 시작 높이가 그 시트와 어긋난다.
-        .presentationDragIndicator(stage == .detail || stage == .rename ? .hidden : .visible)
+        .presentationDragIndicator(stage == .detail ? .hidden : .visible)
         // 지면·카드보다 한 단 밝게. 카드와 같은 색이면 시트가 지면에 눌어붙어 보인다.
         .presentationBackground(DSColor.pickElevated)
         .presentationCornerRadius(28)
@@ -463,62 +470,6 @@ struct PickMenuSheet: View {
         .onAppear { focused = true }
     }
 
-    /// 제목 수정. **곡 구성은 안 건드린다** — 삭제 후 재게시는 `pick_id`가 바뀌어 반응이 통째로 날아간다.
-    /// 폼 구성은 `detailForm`과 같고, 입력이 한 줄이라 글자 수 표시가 붙는다(작성 화면과 같은 규칙).
-    private var renameForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Edit title")
-                    .font(DSTypography.title2)
-                    .foregroundStyle(.white)
-                Spacer()
-                Text(verbatim: "\(titleText.count) / \(PickTitle.maxLength)")
-                    .font(.system(size: 12))
-                    .foregroundStyle(titleText.count >= PickTitle.maxLength
-                                     ? DSColor.destructive : .white.opacity(0.35))
-                    .monospacedDigit()
-            }
-
-            // 플레이스홀더 = 비웠을 때 실제로 나올 제목. 작성 화면과 같은 규칙이라
-            // "비우면 이렇게 된다"를 따로 설명할 필요가 없다.
-            TextField("", text: $titleText, prompt: renamePrompt)
-                .font(DSTypography.body)
-                .foregroundStyle(.white)
-                .tint(DSColor.pickAccent)
-                .focused($focused)
-                .onChange(of: titleText) { _, new in
-                    // Swift는 grapheme, Postgres varchar는 code point로 센다 — 길이 합의는
-                    // 포기하고 클라가 30에서 자르고 서버는 컬럼 상한만 지킨다.
-                    if new.count > PickTitle.maxLength {
-                        titleText = String(new.prefix(PickTitle.maxLength))
-                    }
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 48)
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-
-            Button {
-                choose(.renamed(pick, PickTitle.normalized(titleText)))
-            } label: {
-                Text("Save")
-                    .font(DSTypography.bodyMedium)
-                    .foregroundStyle(DSColor.pickBackground)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(DSColor.pickAccent, in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
-        // 비워서 저장할 수 있다 — 그건 실수가 아니라 "제목을 지우고 폴백으로 돌린다"는 뜻이다.
-        .onAppear {
-            titleText = pick.title ?? ""
-            focused = true
-        }
-    }
-
-    private var renamePrompt: Text {
-        Text(placeholder ?? PickTitle.fallback(for: pick)).foregroundColor(.white.opacity(0.35))
-    }
-
     /// 플레이스홀더는 흰색이 아니라 옅게. `prompt:`로 넘겨야 색을 줄 수 있다.
     private var detailPrompt: Text {
         Text("Tell us what's wrong").foregroundColor(.white.opacity(0.35))
@@ -541,9 +492,8 @@ struct PickMenuSheet: View {
             row("Something else") { choose(.detail(pick)) }
         case .actions:
             if pick.isMine {
-                // 곡 구성은 없다 — 제목만 고칠 수 있다(§3). 곡을 바꾸는 건 삭제 후 재게시고,
-                // 그러면 `pick_id`가 바뀌어 붙어 있던 반응이 통째로 날아간다.
-                row("Edit title") { choose(.rename(pick)) }
+                // 제목·소개·커버·곡 순서. 곡을 더하거나 빼는 건 여전히 삭제 후 재게시다.
+                row("Edit pick") { choose(.edit(pick)) }
                 divider
                 row("Delete", destructive: true) { choose(.delete(pick)) }
             } else {
@@ -555,8 +505,8 @@ struct PickMenuSheet: View {
                     choose(.block(pick))
                 }
             }
-        case .detail, .rename:
-            // 입력 폼은 `detailForm`/`renameForm`이 그린다. 여기까지 오지 않는다.
+        case .detail:
+            // 입력 폼은 `detailForm`이 그린다. 여기까지 오지 않는다.
             EmptyView()
         }
     }
@@ -656,7 +606,10 @@ struct PickCard: View {
         .padding(14)
         .background(DSColor.pickSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
-        .sheet(item: $shareImage) { ShareSheet(items: [ImageShareSource(image: $0.image)]) }
+        .sheet(item: $shareImage) {
+            ShareSheet(items: [ImageShareSource(image: $0.image)],
+                       activities: session.copyLinkActivities(kind: .user, id: pick.pickId, location: "profile"))
+        }
     }
 
     /// 작성자가 맨 위 한 줄. `···`는 원형 버튼으로 오른쪽 끝 — 아트워크 위에 얹지 않는다.

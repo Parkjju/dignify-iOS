@@ -158,8 +158,9 @@ enum ShareCard {
 /// UIActivityViewController 래퍼. 인스타그램·메시지 등 설치된 SNS로 카드+링크 공유.
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
+    var activities: [UIActivity] = []
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        UIActivityViewController(activityItems: items, applicationActivities: activities)
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

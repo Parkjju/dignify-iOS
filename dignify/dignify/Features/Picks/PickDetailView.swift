@@ -13,6 +13,10 @@ struct PickDetailView: View {
     @Environment(AppSession.self) private var session
     @State private var detail: API.PickBoardDetail?
     @State private var loadFailed = false
+    /// 지워진 픽(공유 링크·옛 목록). 다시 시도해도 안 나오니 안내만 한다.
+    @State private var isGone = false
+    /// 재생 화면이 닫힌 뒤 로그인 시트를 띄울 것.
+    @State private var signInAfterPlay = false
     @State private var others: [API.PickCard] = []
     @State private var playing: PickPlayback?
     @State private var next: PickRoute?
@@ -49,6 +53,10 @@ struct PickDetailView: View {
                 }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
+            } else if isGone {
+                Text("This pick was deleted")
+                    .font(DSTypography.body)
+                    .foregroundStyle(DSColor.textOnDarkSecondary)
             } else if loadFailed {
                 Button { Task { await load() } } label: {
                     Label("Try again", systemImage: "arrow.clockwise").font(.system(size: 14))
@@ -62,14 +70,29 @@ struct PickDetailView: View {
         .background(DSColor.pickBackground)
         .pickNavigation(title: nil)
         .navigationDestination(item: $next) { PickRouteView(route: $0) }
-        .fullScreenCover(item: $playing) { FeedView(mode: .pick($0)) }
+        .fullScreenCover(item: $playing, onDismiss: {
+            guard signInAfterPlay else { return }
+            signInAfterPlay = false
+            session.pendingSignIn = true
+        }) { FeedView(mode: .pick($0)) }
+        // 로그인 시트는 `MainTabView`가 띄운다 — 재생 화면이 덮고 있으면 못 올라오니 먼저 닫는다(게스트).
+        .onChange(of: session.pendingSignIn) { _, wants in
+            guard wants, playing != nil else { return }
+            session.pendingSignIn = false
+            signInAfterPlay = true
+            playing = nil
+        }
+        .onChange(of: session.pickEditToken) { Task { await load() } }
         // 시트는 노드마다 하나(같은 노드에 둘이면 서로 잡아먹는다). 화면 밖으로 넓힌 스크롤 뷰가 아니라
         // 크기가 화면과 같은 빈 노드에 달아 제시 기준이 흔들리지 않게 한다.
         .background {
             Color.clear.sheet(item: $trackDetail) { TrackDetailView(trackId: $0.id) }
         }
         .background {
-            Color.clear.sheet(item: $shareImage) { ShareSheet(items: [ImageShareSource(image: $0.image)]) }
+            Color.clear.sheet(item: $shareImage) {
+                ShareSheet(items: [ImageShareSource(image: $0.image)],
+                           activities: session.copyLinkActivities(kind: pick.kind, id: pick.pickId, location: "detail"))
+            }
         }
         .task {
             guard detail == nil else { return }
@@ -83,7 +106,7 @@ struct PickDetailView: View {
 
     private var hero: some View {
         VStack(spacing: 0) {
-            PickCover(url: pick.coverUrl)
+            PickCover(url: PickBoard.cover(pick, in: session))
                 .frame(width: 180, height: 180)
                 .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
             Text(title)
@@ -116,7 +139,7 @@ struct PickDetailView: View {
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
             // 흐린 커버(blur 40, 70%) — 아래로 지면색에 녹는다.
-            PickCover(url: pick.coverUrl, radius: 0)
+            PickCover(url: PickBoard.cover(pick, in: session), radius: 0)
                 .frame(height: 420)
                 .frame(maxWidth: .infinity)
                 .blur(radius: 40)
@@ -253,7 +276,10 @@ struct PickDetailView: View {
                     .foregroundStyle(DSColor.textOnDarkTertiary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button { trackDetail = TrackRef(id: track.trackId) } label: {
+            Button {
+                // 곡 상세는 로그인 유저용이다(피드의 `···`와 같다).
+                if session.authState == .guest { session.pendingSignIn = true } else { trackDetail = TrackRef(id: track.trackId) }
+            } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 18))
                     .foregroundStyle(DSColor.textOnDarkSecondary)
@@ -315,6 +341,7 @@ struct PickDetailView: View {
             }
         } catch {
             _ = await othersRequest
+            if case APIError.server("PICK_DOES_NOT_EXIST", _, _) = error { isGone = true }
             loadFailed = true
         }
     }
@@ -338,7 +365,7 @@ struct PickDetailView: View {
         PostHogSDK.shared.capture("pick_shared", properties: [
             "pick_id": pick.pickId, "kind": pick.kind.rawValue, "location": "detail",
         ])
-        guard let image = await PickShareCard.render(coverURL: pick.coverUrl, title: title,
+        guard let image = await PickShareCard.render(coverURL: PickBoard.cover(pick, in: session), title: title,
                                                      author: PickBoard.author(pick),
                                                      trackCount: detail.tracks.count, tracks: detail.tracks)
         else { return }

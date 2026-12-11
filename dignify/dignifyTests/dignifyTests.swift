@@ -243,6 +243,83 @@ struct dignifyTests {
         #expect(marks == [true, false])
     }
 
+    /// 네트워크 팝업은 연결 실패에만. 서버가 답한 실패와 탭 이동으로 취소된 요청에 뜨면 안 된다.
+    @Test func connectionPopupOnlyForTransportFailures() {
+        #expect(APIError.isConnectionFailure(APIError.transport(URLError(.notConnectedToInternet))))
+        #expect(APIError.isConnectionFailure(APIError.transport(URLError(.timedOut))))
+        #expect(!APIError.isConnectionFailure(APIError.transport(URLError(.cancelled))))
+        #expect(!APIError.isConnectionFailure(APIError.transport(CancellationError())))
+        #expect(!APIError.isConnectionFailure(APIError.server(code: "X", message: "", status: 400)))
+    }
+
+    /// 백그라운드에서 앱이 종료돼도 나가기 전 체류는 이미 나가 있어야 하고,
+    /// 이어진 재생분에 그 시간이 두 번 들어가면 안 된다.
+    @MainActor
+    @Test func enteringBackgroundSendsForegroundDwellOnce() {
+        func feed(_ id: Int) -> Feed {
+            Feed(trackId: id, trackName: "t\(id)", artistName: "a", artworkUrl: "",
+                 previewUrl: "https://example.com/\(id).m4a", trackViewUrl: "", isHyped: false,
+                 genreName: nil, genreNameEn: nil)
+        }
+        let audio = FeedAudioController()
+        var seconds: [Double] = []
+        var marks: [Bool] = []
+        audio.onDwell = { seconds.append($1); marks.append(audio.dwellHadBackground) }
+
+        audio.updateWindow(feeds: [feed(1), feed(2)], current: 0)
+        audio.advanceDwell(to: 5)
+        audio.enterBackground()
+        #expect(seconds == [5])
+
+        audio.advanceDwell(to: 12)
+        audio.advanceDwell(to: 3)        // 한 바퀴 돌았다
+        audio.enterForeground()
+        audio.flushDwell()
+        #expect(seconds == [5, 10])      // (12 - 5) + 3
+        #expect(marks == [false, true])
+
+        // 나간 뒤 재생이 이어지지 않았으면 두 번째 건은 없다.
+        audio.advanceDwell(to: 4)
+        audio.enterBackground()
+        audio.flushDwell()
+        #expect(seconds == [5, 10, 4])
+    }
+
+    /// `track_card_dwell`은 `track_viewed` 한 번에 꼭 한 번. 소리가 안 났어도 온다.
+    @MainActor
+    @Test func cardDwellFiresOncePerViewWithoutPlayback() {
+        func feed(_ id: Int) -> Feed {
+            Feed(trackId: id, trackName: "t\(id)", artistName: "a", artworkUrl: "",
+                 previewUrl: "https://example.com/\(id).m4a", trackViewUrl: "", isHyped: false,
+                 genreName: nil, genreNameEn: nil)
+        }
+        let feeds = [feed(1), feed(2), feed(3)]
+        let audio = FeedAudioController()
+        var ended: [Int] = []
+        var marks: [Bool] = []
+        audio.onCardDwell = { ended.append($0.trackId); marks.append($0.background) }
+
+        audio.updateWindow(feeds: feeds, current: 0)
+        audio.beginCard(trackId: 1, source: "feed")
+        audio.updateWindow(feeds: feeds, current: 0)     // 같은 곡이면 끝난 게 아니다
+        #expect(ended.isEmpty)
+
+        audio.updateWindow(feeds: feeds, current: 1)     // 소리 나기 전에 넘김
+        audio.beginCard(trackId: 2, source: "feed")
+        #expect(ended == [1])
+
+        audio.enterBackground()                          // 나가는 순간 보내고
+        audio.enterForeground()
+        audio.updateWindow(feeds: feeds, current: 2)     // 돌아와 넘겨도 다시 안 보낸다
+        #expect(ended == [1, 2])
+
+        audio.beginCard(trackId: 3, source: "feed")
+        audio.stop()
+        audio.stop()
+        #expect(ended == [1, 2, 3])
+        #expect(marks == [false, false, false])
+    }
+
     /// 화면에서는 루프(스와이프가 있다), 백그라운드에서는 다음 곡(스와이프가 없다).
     @MainActor
     @Test func trackEndAdvancesOnlyInBackground() {

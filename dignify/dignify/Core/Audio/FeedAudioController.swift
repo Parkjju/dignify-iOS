@@ -26,6 +26,20 @@ final class FeedAudioController {
     /// 임계값을 어디로 옮길지 보려면 원시 체류 시간이 필요하다. 계측 전용, 서버 기록 없음.
     var onDwell: ((Int, Double) -> Void)?
 
+    /// 카드가 떠 있던 시간(초)을 카드를 떠날 때 알린다. `onDwell`은 소리가 난 시간이라 소리 전에 넘긴 곡이 빠지는데,
+    /// 이건 `beginCard`부터 재므로 재생 지연·실패와 무관하게 `beginCard` 한 번에 꼭 한 번 온다.
+    var onCardDwell: ((CardDwell) -> Void)?
+
+    struct CardDwell {
+        let trackId: Int
+        let seconds: Double
+        /// 카드가 뜬 순간의 값(`track_viewed`와 같다). 떠날 때 다시 읽으면 이미 다음 상태다.
+        let source: String
+        let background: Bool
+    }
+
+    private var card: (trackId: Int, source: String, background: Bool, shownAt: CFTimeInterval)?
+
     /// 잠금화면·이어폰의 다음/이전 트랙 명령이 옮겨갈 인덱스를 알린다.
     /// 피드 인덱스는 뷰가 들고 있어서 실제 이동은 뷰가 한다.
     /// **백그라운드에선 SwiftUI가 body를 다시 평가하지 않아 `.onChange(of:)`가 안 터진다** —
@@ -263,8 +277,7 @@ final class FeedAudioController {
         dwellPosition = seconds
     }
 
-    /// 현재 트랙의 누적 체류를 발사하고 카운터를 리셋한다. 트랙 전환·정지에서만 호출.
-    /// ponytail: 앱이 강제 종료되면 마지막 트랙 체류는 유실된다. 표본이 아쉬우면 백그라운드 진입에서도 flush.
+    /// 현재 트랙의 누적 체류를 발사하고 카운터를 리셋한다. 트랙 전환·정지·백그라운드 진입에서 호출.
     func flushDwell() {
         let total = dwellLoops + dwellPosition
         dwellLoops = 0
@@ -272,6 +285,21 @@ final class FeedAudioController {
         defer { dwellHadBackground = false }
         guard let id = currentTrackId, total > 0 else { return }
         onDwell?(id, total)
+    }
+
+    /// `track_viewed`를 찍는 자리에서 부른다. `updateWindow`가 앞 카드를 끝낸 **뒤**여야 한다.
+    func beginCard(trackId: Int, source: String) {
+        endCard()
+        card = (trackId, source, isBackground, CACurrentMediaTime())
+    }
+
+    /// 카드를 떠났다(다음 곡·탭 이동·닫기·검색·백그라운드). 이미 보냈으면 아무 일도 없다 —
+    /// 같은 카드로 돌아와도 `track_viewed`가 다시 안 찍히므로 여기도 다시 안 보낸다.
+    func endCard() {
+        guard let ended = card else { return }
+        card = nil
+        onCardDwell?(CardDwell(trackId: ended.trackId, seconds: CACurrentMediaTime() - ended.shownAt,
+                               source: ended.source, background: ended.background))
     }
 
     /// 종료 fadeOut초 전부터 1→0, 시작 fadeIn초 동안 0→1. 그 외 1.0.
@@ -360,8 +388,15 @@ final class FeedAudioController {
 
     func enterBackground() {
         isBackground = true
+        endCard()                // 화면을 안 본다. 여기서 안 보내면 앱이 종료될 때 유실된다.
         // 미리듣기는 화면을 떠나면 멈춘다. 피드 디깅만 이어진다.
         guard isFeedSession else { pauseCurrent(); return }
+        // 여기까지의 체류를 먼저 보낸다. 백그라운드에서 앱이 종료되면 다음 flush가 오지 않는다.
+        // 재생 위치는 이어지므로 이미 보낸 만큼을 빼 두어야 남은 체류에 두 번 들어가지 않는다.
+        let sent = dwellPosition
+        flushDwell()
+        dwellLoops = -sent
+        dwellPosition = sent
         dwellHadBackground = true
         startActivity()
     }
@@ -523,6 +558,7 @@ final class FeedAudioController {
     /// 트랙 전환·정지·해제가 전부 이 지점을 지나므로 체류 flush도 여기서 한다.
     private func removeTimeObserver() {
         flushDwell()
+        endCard()
         if let obs = timeObserver, let p = timeObserverPlayer {
             p.removeTimeObserver(obs)
         }

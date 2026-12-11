@@ -6,7 +6,7 @@ import PostHog
 /// 화면 이동. 목록 → 상세 → 다른 픽 → 상세… 가 한 NavigationStack에 쌓인다.
 enum PickRoute: Hashable {
     /// `source`·`position`은 PostHog(`pick_detail_viewed`·`pick_opened`)용.
-    case detail(API.PickCard, source: String, position: Int)
+    case detail(API.PickCard, source: String, position: Int?)
     case all(PickAllSection)
 }
 
@@ -58,6 +58,11 @@ enum PickBoard {
             // 제목 없이 올린 옛 픽. 카드엔 폴백 제목(첫 곡·아티스트)을 만들 재료가 없다.
             return String(localized: "@\(card.nickname ?? "")'s pick")
         }
+    }
+
+    /// 방금 수정한 커버가 먼저다.
+    static func cover(_ card: API.PickCard, in session: AppSession) -> String {
+        (card.kind == .user ? session.pickCovers[card.pickId] : nil) ?? card.coverUrl
     }
 
     static func author(_ card: API.PickCard) -> String {
@@ -141,10 +146,15 @@ struct PickFireButton: View {
     var location: String
 
     @Environment(AppSession.self) private var session
+    /// 🔥를 켠 횟수. 피드 좋아요 버튼처럼 켤 때만 튄다(QA RX-05).
+    @State private var popToken = 0
 
     var body: some View {
         let mine = session.fire(of: card).mine
-        Button { session.toggleFire(card, location: location) } label: {
+        Button {
+            session.toggleFire(card, location: location)
+            if !mine, session.fire(of: card).mine { popToken += 1 }   // 게스트는 안 켜진다.
+        } label: {
             Text(verbatim: PickReaction.primary)
                 .font(.system(size: side > 40 ? 20 : 14))
                 .frame(width: side, height: side)
@@ -154,6 +164,15 @@ struct PickFireButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PickPressStyle(scale: 0.9))
+        .sensoryFeedback(.impact, trigger: popToken)
+        .keyframeAnimator(initialValue: 1.0, trigger: popToken) { content, scale in
+            content.scaleEffect(scale)
+        } keyframes: { _ in
+            KeyframeTrack {
+                LinearKeyframe(1.35, duration: FeedView.LikeMotion.pop / 2, timingCurve: .easeOut)
+                LinearKeyframe(1.0, duration: FeedView.LikeMotion.pop / 2, timingCurve: .easeOut)
+            }
+        }
         // 내 픽은 표시만(시안 `is-static` 50%).
         .opacity(card.isMine ? 0.5 : 1)
         .allowsHitTesting(!card.isMine)
@@ -211,7 +230,7 @@ struct PickCover: View {
         // 받은 칸을 그대로 채우고 넘치는 쪽을 자른다(사진 커버도 정사각이지만 칸이 1.7:1일 때가 있다).
         Color.clear
             .overlay {
-                RemoteImage(url: url.itunesArtworkURL(size: 600)) { DSColor.pickSurface }
+                RemoteImage(url: url.itunesArtworkURL(size: 600), missingIcon: "music.note") { DSColor.pickSurface }
                     .aspectRatio(contentMode: .fill)
             }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -243,7 +262,7 @@ struct PickTile: View {
 
     private var rail: some View {
         VStack(alignment: .leading, spacing: 8) {
-            PickCover(url: card.coverUrl).frame(width: 185, height: 185)
+            PickCover(url: PickBoard.cover(card, in: session)).frame(width: 185, height: 185)
             Text(title)
                 .font(DSTypography.body)
                 .foregroundStyle(.white)
@@ -256,7 +275,7 @@ struct PickTile: View {
 
     private var row: some View {
         HStack(spacing: 14) {
-            PickCover(url: card.coverUrl, radius: 12).frame(width: 64, height: 64)
+            PickCover(url: PickBoard.cover(card, in: session), radius: 12).frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(DSTypography.bodyMedium)
@@ -277,8 +296,8 @@ struct PickTile: View {
             // 가운데 크롭 1.7:1. 뒤에 같은 커버를 흐리게 — 앞 커버가 늦게 와도 빈 칸이 안 보인다.
             Color.clear
                 .aspectRatio(1.7, contentMode: .fit)
-                .background { PickCover(url: card.coverUrl).blur(radius: 28) }
-                .overlay { PickCover(url: card.coverUrl) }
+                .background { PickCover(url: PickBoard.cover(card, in: session)).blur(radius: 28) }
+                .overlay { PickCover(url: PickBoard.cover(card, in: session)) }
                 .clipShape(RoundedRectangle(cornerRadius: DSRadius.medium, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -295,7 +314,7 @@ struct PickTile: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { PickCover(url: card.coverUrl) }
+                .overlay { PickCover(url: PickBoard.cover(card, in: session)) }
                 .clipShape(RoundedRectangle(cornerRadius: DSRadius.medium, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
@@ -310,7 +329,7 @@ struct PickTile: View {
 
     private var mini: some View {
         VStack(alignment: .leading, spacing: 6) {
-            PickCover(url: card.coverUrl).frame(width: 140, height: 140)
+            PickCover(url: PickBoard.cover(card, in: session)).frame(width: 140, height: 140)
             Text(title)
                 .font(DSTypography.bodyMedium)
                 .foregroundStyle(.white)
@@ -391,7 +410,7 @@ extension View {
 
 // MARK: - 길게 누르기 메뉴
 
-/// 기존 `PickMenuSheet`(신고·차단 / 제목 수정·삭제)을 1.4.0 카드에 붙인다. 시트 순서·`onDismiss` 규칙은 옛 목록과 같다.
+/// 기존 `PickMenuSheet`(신고·차단 / 수정·삭제)을 1.4.0 카드에 붙인다. 시트 순서·`onDismiss` 규칙은 옛 목록과 같다.
 private struct PickMenuHost: ViewModifier {
     @Binding var target: API.PickCard?
 
@@ -403,7 +422,7 @@ private struct PickMenuHost: ViewModifier {
     @State private var pendingAction: PickMenuAction?
     @State private var blockTarget: API.Pick?
     @State private var blockFromReport = false
-    @State private var placeholder: String?
+    @State private var editPick: API.Pick?
 
     func body(content: Content) -> some View {
         content
@@ -420,16 +439,15 @@ private struct PickMenuHost: ViewModifier {
                     "pick_id": card.pickId, "is_mine": card.isMine,
                 ])
                 stage = .actions
-                // 제목을 비우면 서버엔 null — 카드는 「@닉네임의 픽」으로 보인다.
-                placeholder = String(localized: "@\(card.nickname ?? "")'s pick")
                 sheetPick = legacy(card)
             }
             .sheet(item: $sheetPick, onDismiss: runPendingAction) { pick in
-                PickMenuSheet(pick: pick, stage: stage, choose: { action in
+                PickMenuSheet(pick: pick, stage: stage) { action in
                     pendingAction = action
                     sheetPick = nil
-                }, placeholder: placeholder)
+                }
             }
+            .pickEditor(target: $editPick)
             .alert(blockTitle, isPresented: blockBinding, presenting: blockTarget) { pick in
                 Button("Block", role: .destructive) {
                     blockedRaw = LocalModeration.adding(pick.nickname, to: blockedRaw)
@@ -442,13 +460,12 @@ private struct PickMenuHost: ViewModifier {
             }
     }
 
-    /// 메뉴 시트는 옛 `API.Pick`을 받는다. 쓰는 건 id·제목·닉네임·isMine과 제목 수정 플레이스홀더(폴백 재료)뿐.
+    /// 메뉴 시트는 옛 `API.Pick`을 받는다. 쓰는 건 id·제목·닉네임·isMine뿐.
     private func legacy(_ card: API.PickCard) -> API.Pick {
         API.Pick(pickId: card.pickId,
                         title: session.pickTitles[card.pickId] ?? card.title,
                         nickname: card.nickname ?? "", isMine: card.isMine,
                         createdAt: card.publishedAt, trackCount: card.trackCount,
-                        // 폴백 재료는 카드에 없다 — 플레이스홀더는 `placeholder`로 따로 넘긴다.
                         distinctArtistCount: 1, firstArtistName: "", firstTrackName: "",
                         thumbnails: [card.coverUrl], reactions: [:], myReaction: nil)
     }
@@ -463,11 +480,8 @@ private struct PickMenuHost: ViewModifier {
         case .detail(let pick):
             stage = .detail
             sheetPick = pick
-        case .rename(let pick):
-            stage = .rename
-            sheetPick = pick
-        case .renamed(let pick, let title):
-            rename(pick, to: title)
+        case .edit(let pick):
+            editPick = pick
         case .report(let pick, let reason, let detail):
             report(pick, reason: reason, detail: detail)
         case .block(let pick):
@@ -490,23 +504,6 @@ private struct PickMenuHost: ViewModifier {
         if reason == "NICKNAME" {
             blockFromReport = true
             blockTarget = pick
-        }
-    }
-
-    private func rename(_ pick: API.Pick, to title: String?) {
-        let previous = session.pickTitles[pick.pickId] ?? pick.title
-        guard previous != title else { return }
-        session.pickTitles[pick.pickId] = .some(title)
-        PostHogSDK.shared.capture("pick_renamed", properties: ["source": "picks", "cleared": title == nil])
-        Task {
-            do {
-                try await session.api.send(.updatePickTitle(id: pick.pickId, title: title))
-            } catch {
-                session.pickTitles[pick.pickId] = .some(previous)
-                var message = String(localized: "Couldn't save. Please try again.")
-                if let api = error as? APIError, case .server(_, let text, _) = api, !text.isEmpty { message = text }
-                session.toast = DSToastItem(title: message)
-            }
         }
     }
 
@@ -536,6 +533,80 @@ extension View {
     /// `target`에 카드를 넣으면 메뉴 시트가 뜬다(유저 픽만).
     func pickMenu(target: Binding<API.PickCard?>) -> some View {
         modifier(PickMenuHost(target: target))
+    }
+}
+
+extension View {
+    /// 내 픽 수정 시트(새 픽 설정과 같은 화면). **빈 노드에 단다** — 메뉴 시트와 같은 노드면 서로 잡아먹는다.
+    func pickEditor(target: Binding<API.Pick?>) -> some View {
+        background {
+            Color.clear.sheet(item: target) { PickComposeView(editing: $0.pickId) }
+        }
+    }
+}
+
+// MARK: - 공유 링크
+
+/// `https://dignify.web.app/pick/user/123`. 앱이 있으면 픽 상세, 없으면 `dignify-web/pick.html`(스토어 안내).
+/// 그 페이지의 「앱에서 열기」는 `dignify://pick/user/123`으로 온다.
+enum PickLink {
+    static let host = "dignify.web.app"
+
+    /// 주간 추천은 본인만 볼 수 있어 링크가 없다.
+    static func url(kind: API.PickCard.Kind, id: Int) -> URL? {
+        kind == .weekly ? nil : URL(string: "https://\(host)/pick/\(kind.rawValue)/\(id)")
+    }
+
+    /// 상세는 kind와 id로 서버에서 다시 받으므로 나머지는 빈 값이다.
+    static func card(from url: URL) -> API.PickCard? {
+        var parts = url.pathComponents.filter { $0 != "/" }
+        if url.scheme == "dignify" {
+            parts.insert(url.host ?? "", at: 0)
+        } else if url.scheme != "https" || url.host != host {
+            return nil
+        }
+        guard parts.count == 3, parts[0] == "pick",
+              let kind = API.PickCard.Kind(rawValue: parts[1]), kind != .weekly,
+              let id = Int(parts[2]), id > 0 else { return nil }
+        return API.PickCard(kind: kind, pickId: id, title: nil, nickname: nil, isMine: false,
+                            publishedAt: .now, trackCount: 0, genres: [], coverUrl: "", description: nil,
+                            fireCount: 0, myFire: false, reason: nil, round: nil)
+    }
+}
+
+/// 공유 시트의 「링크 복사」. 이미지와 URL을 같이 넘기면 인스타그램처럼 이미지만 받는 앱이
+/// 목록에서 빠질 수 있어, 이미지는 그대로 두고 링크는 동작 하나로 얹는다.
+final class CopyPickLinkActivity: UIActivity {
+    private let link: URL
+    private let onCopy: () -> Void
+
+    init(link: URL, onCopy: @escaping () -> Void) {
+        self.link = link
+        self.onCopy = onCopy
+        super.init()
+    }
+
+    override class var activityCategory: UIActivity.Category { .action }
+    override var activityType: UIActivity.ActivityType? { .init("parkjju.dignify.copyPickLink") }
+    override var activityTitle: String? { String(localized: "Copy link") }
+    override var activityImage: UIImage? { UIImage(systemName: "link") }
+    override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
+    override func perform() {
+        UIPasteboard.general.url = link
+        onCopy()
+        activityDidFinish(true)
+    }
+}
+
+extension AppSession {
+    func copyLinkActivities(kind: API.PickCard.Kind, id: Int, location: String) -> [UIActivity] {
+        guard let link = PickLink.url(kind: kind, id: id) else { return [] }
+        return [CopyPickLinkActivity(link: link) { [weak self] in
+            PostHogSDK.shared.capture("pick_link_copied", properties: [
+                "pick_id": id, "kind": kind.rawValue, "location": location,
+            ])
+            self?.toast = DSToastItem(title: String(localized: "Link copied"))
+        }]
     }
 }
 

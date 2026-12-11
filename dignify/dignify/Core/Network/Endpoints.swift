@@ -17,8 +17,8 @@ private nonisolated struct DeviceTokenBody: Encodable { let token: String; let e
 /// `description`·`coverPhotoId`는 1.4.0부터. nil이면 키를 안 보낸다(인코더 기본) — 앨범 커버 = 첫 곡.
 private nonisolated struct PickBody: Encodable {
     let title: String?; let trackIds: [Int]; var description: String? = nil; var coverPhotoId: Int? = nil
+    var coverTrackId: Int? = nil; var keepCover: Bool? = nil
 }
-private nonisolated struct PickTitleBody: Encodable { let title: String? }
 private nonisolated struct DiggingModeBody: Encodable { let enabled: Bool }
 private nonisolated struct SeedTracksBody: Encodable { let trackIds: [Int] }
 private nonisolated struct ReactionBody: Encodable { let emoji: String }
@@ -128,13 +128,16 @@ nonisolated extension Endpoint {
                      + (mine ? [URLQueryItem(name: "mine", value: "true")] : []))
     }
 
+    /// 커버는 셋 중 하나: `coverPhotoId`(내 사진) · `coverTrackId`(고른 곡의 앨범) · 둘 다 없음(첫 곡을 따라감).
     /// title은 trim 후 빈 값이면 nil로 넘긴다 — 빈 문자열과 null이 둘 다 "제목 없음"이면
     /// 폴백 판정이 두 갈래로 갈린다.
     static func createPick(title: String?, trackIds: [Int],
-                           description: String? = nil, coverPhotoId: Int? = nil) -> Endpoint {
+                           description: String? = nil, coverPhotoId: Int? = nil,
+                           coverTrackId: Int? = nil) -> Endpoint {
         Endpoint(method: .post, path: "/picks",
                  body: PickBody(title: title, trackIds: trackIds,
-                                description: description, coverPhotoId: coverPhotoId))
+                                description: description, coverPhotoId: coverPhotoId,
+                                coverTrackId: coverTrackId))
     }
 
     // MARK: Picks 1.4.0 (메인 두 섹션·전체보기·상세 — `dignify-backend/TODO.md` P1-d)
@@ -171,18 +174,22 @@ nonisolated extension Endpoint {
         data.append(jpeg)
         data.append(Data("\r\n--\(boundary)--\r\n".utf8))
         return Endpoint(method: .post, path: "/picks/cover-photos",
-                        rawBody: (data, "multipart/form-data; boundary=\(boundary)"))
+                        rawBody: (data, "multipart/form-data; boundary=\(boundary)"),
+                        timeout: 20)
     }
 
     static func pickDetail(id: Int) -> Endpoint {
         Endpoint(method: .get, path: "/picks/\(id)")
     }
 
-    /// 제목만 고친다. 곡 구성은 못 고친다 — 삭제 후 재게시가 `pick_id`를 바꿔 반응을 통째로 날린다.
-    /// `PATCH`가 아니라 단수 하위 자원의 `PUT`인 이유: 키 생략과 null이 갈리면 "제목 삭제"가 모호해진다.
-    /// nil이면 키가 빠지는데 서버가 null과 같게 받는다(둘 다 제목 삭제). 응답 204.
-    static func updatePickTitle(id: Int, title: String?) -> Endpoint {
-        Endpoint(method: .put, path: "/picks/\(id)/title", body: PickTitleBody(title: title))
+    /// 제목·소개·커버·곡 순서를 통째로 바꾼다(204). 곡을 더하거나 빼지는 못한다 — 반응이 무엇에 달린 것인지가 무너진다.
+    /// `keepCover`: 올려 둔 사진을 안 바꿨다. 앱은 그 사진의 id를 몰라서 「그대로」라고만 말한다.
+    static func updatePick(id: Int, title: String?, trackIds: [Int], description: String?,
+                           coverPhotoId: Int?, coverTrackId: Int?, keepCover: Bool) -> Endpoint {
+        Endpoint(method: .put, path: "/picks/\(id)",
+                 body: PickBody(title: title, trackIds: trackIds, description: description,
+                                coverPhotoId: coverPhotoId, coverTrackId: coverTrackId,
+                                keepCover: keepCover ? true : nil))
     }
 
     static func deletePick(id: Int) -> Endpoint {

@@ -50,6 +50,12 @@ final class AppSession {
     /// 한 곳에서 바꾼 게 다른 곳에도 보이게 여기 한 벌만 둔다. 세션 한정 — 다시 받으면 서버 값과 같아진다.
     var pickFires: [Int: PickFire] = [:]
     var pickTitles: [Int: String?] = [:]
+    var pickCovers: [Int: String] = [:]
+    /// 픽 수정이 저장될 때마다 오른다. 상세·메인·프로필이 보고 다시 받는다.
+    var pickEditToken = 0
+
+    /// 공유 링크로 연 픽. `PickListView`가 상세로 밀어 넣고 비운다. 로그인 전이면 들어온 뒤에 열린다.
+    var pendingPickLink: API.PickCard?
 
     /// 현재 선택된 탭. MainTabView가 소유·바인딩하고, 피드가 "지금 피드 탭인가"를
     /// 결정적으로 판단해 다른 탭에 있을 때 오디오를 켜지 않도록 쓴다.

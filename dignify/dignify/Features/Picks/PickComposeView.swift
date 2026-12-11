@@ -11,8 +11,10 @@ import PostHog
 /// 소스는 탭/세그먼트가 아니라 **검색창 상태**로 갈린다: 비어 있으면 하입 목록,
 /// 검색을 확정하면 결과 목록. 선택은 소스가 바뀌어도 유지된다.
 struct PickComposeView: View {
+    /// 수정할 내 픽. nil = 새 픽. 수정은 곡 고르기 없이 설정 화면만 쓴다.
+    let editingId: Int?
     /// 게시 성공 후 목록을 다시 받게 한다.
-    var onCreated: () async -> Void
+    let onCreated: () async -> Void
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -43,13 +45,15 @@ struct PickComposeView: View {
     @State private var postFailToast: DSToastItem?
     /// 한 줄 소개(선택). 최대 100자·줄바꿈 3개 — 서버도 같은 규칙으로 막는다.
     @State private var descText = ""
-    /// 앨범(= 첫 곡 커버, 저장 안 함) 또는 「내 사진」 한 장.
-    @State private var cover: ComposeCover = .album
+    /// 고른 곡의 앨범(안 고르면 첫 곡) 또는 「내 사진」 한 장.
+    @State private var cover: ComposeCover = .album(trackId: nil)
+    @State private var editLoadFailed = false
     /// 새 픽 설정에서 ≡로 순서를 바꿨나(PostHog `reordered`).
     @State private var reordered = false
     @State private var showCoverPicker = false
     /// 「올리기」 때 서버가 사진을 검수로 막았다(422 `PICK_COVER_BLOCKED`).
     @State private var showCoverBlocked = false
+    @State private var showConnectionLost = false
     @FocusState private var focusedField: SettingsField?
     /// 한 번에 한 곡만 무는 단발 미리듣기. `onListen`을 안 붙였으므로 청취 집계에 안 들어간다 —
     /// 여긴 곡을 고르는 자리지 듣는 자리가 아니라서 피드 청취율을 오염시키면 안 된다.
@@ -57,11 +61,15 @@ struct PickComposeView: View {
 
     private let maxTracks = 30
 
-#if DEBUG
-    init(onCreated: @escaping () async -> Void) { self.onCreated = onCreated }
+    init(editing pickId: Int? = nil, onCreated: @escaping () async -> Void = {}) {
+        editingId = pickId
+        self.onCreated = onCreated
+    }
 
+#if DEBUG
     /// 프리뷰 시드. crateLoaded를 세워두면 `.task`의 loadCrate()가 즉시 반환한다.
     init(previewCrate: [PickTrack]) {
+        editingId = nil
         onCreated = {}
         _crate = State(initialValue: previewCrate)
         _crateLoaded = State(initialValue: true)
@@ -99,6 +107,38 @@ struct PickComposeView: View {
     private var listItems: [PickTrack] { sections.flatMap(\.tracks) }
 
     var body: some View {
+        if editingId != nil { editor } else { composer }
+    }
+
+    private var editor: some View {
+        NavigationStack {
+            ZStack {
+                if !selected.isEmpty {
+                    titleStep
+                } else if editLoadFailed {
+                    Button { Task { await loadEditing() } } label: {
+                        Label("Try again", systemImage: "arrow.clockwise")
+                    }
+                    .tint(DSColor.textSecondary)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(DSColor.background)
+            .navigationTitle("Edit pick")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { dismiss() }.tint(DSColor.textSecondary)
+                }
+            }
+        }
+        .interactiveDismissDisabled(isPosting)
+        .task { await loadEditing() }
+    }
+
+    private var composer: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 DSSearchBar(text: $searchText,
@@ -121,17 +161,18 @@ struct PickComposeView: View {
             }
             .navigationDestination(isPresented: $showTitleStep) { titleStep }
             .sheet(isPresented: $showRequestSheet) { ArtistRequestSheet(prefill: activeQuery) }
-            // 만들기를 **연** 횟수. `pick_created`와 짝지어야 "만들다 말았다"가 보인다 —
-            // 콜드스타트에서 유저 픽이 안 늘 때 곡 고르기에서 막히는지 게시에서 막히는지가 갈린다.
-            .task {
-                PostHogSDK.shared.capture("pick_compose_opened")
-                await loadCrate()
-            }
             // 검색어를 지우면 확정 상태도 풀려 하입 목록으로 돌아온다.
             .onChange(of: searchText) { _, text in
                 if text.trimmingCharacters(in: .whitespaces).isEmpty { activeQuery = "" }
             }
             .onDisappear { audio.stop() }
+        }
+        // 만들기를 **연** 횟수. `pick_created`와 짝지어야 "만들다 말았다"가 보인다 —
+        // 콜드스타트에서 유저 픽이 안 늘 때 곡 고르기에서 막히는지 게시에서 막히는지가 갈린다.
+        // 스택 **바깥**에 단다 — 안쪽 첫 화면에 달면 새 픽 설정에서 뒤로 올 때마다 다시 찍힌다.
+        .task {
+            PostHogSDK.shared.capture("pick_compose_opened")
+            await loadCrate()
         }
     }
 
@@ -299,7 +340,7 @@ struct PickComposeView: View {
                 }
             }
             Button { post() } label: {
-                Text(isPosting ? "Posting…" : "Post")
+                Text(postLabel)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -313,11 +354,12 @@ struct PickComposeView: View {
             .background(DSColor.background)
         }
         .background(DSColor.background)
-        .navigationTitle("New pick settings")
+        .navigationTitle(editingId == nil ? LocalizedStringKey("New pick settings") : "Edit pick")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showCoverPicker) {
-            PickCoverPicker(firstTrack: selected.first, current: cover) { cover = $0 }
+            PickCoverPicker(tracks: selected, current: cover) { cover = $0 }
         }
+        .connectionLostPopup(isPresented: $showConnectionLost)
         // 검수 차단 — 버튼 한 칸, 딤 탭으로 안 닫힌다. 확인 = 커버 고르기.
         .overlay {
             if showCoverBlocked {
@@ -344,7 +386,7 @@ struct PickComposeView: View {
     /// 커버 96 + 오른쪽 아래 ✎ 배지 → 커버 고르기.
     private var coverButton: some View {
         Button(action: openCoverPicker) {
-            RemoteImage(url: coverURL?.itunesArtworkURL(size: 300)) { DSColor.surface }
+            RemoteImage(url: cover.url(in: selected)?.itunesArtworkURL(size: 300), missingIcon: "music.note") { DSColor.surface }
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -360,13 +402,6 @@ struct PickComposeView: View {
         }
         .buttonStyle(PickPressStyle(scale: 0.96))
         .accessibilityLabel("Change cover")
-    }
-
-    private var coverURL: String? {
-        switch cover {
-        case .album: selected.first?.artworkUrl
-        case .photo(let photo): photo.url
-        }
     }
 
     private var titleField: some View {
@@ -434,7 +469,7 @@ struct PickComposeView: View {
                                   distinctArtistCount: Set(selected.map(\.artistName)).count)
     }
 
-    /// 앨범 커버는 상태가 아니라 「지금 첫 곡」이라 순서만 바꾸면 따라간다. 사진 커버는 그대로.
+    /// 커버를 안 골랐으면 새 첫 곡의 앨범을 따라간다. 직접 고른 앨범·사진은 그대로.
     private func moveTracks(from source: IndexSet, to destination: Int) {
         selected.move(fromOffsets: source, toOffset: destination)
         reordered = true
@@ -550,14 +585,37 @@ struct PickComposeView: View {
         let title = PickTitle.normalized(titleText) ?? PickTitle.normalized(placeholderTitle)
         let description = PickTitle.normalized(descText)
         let coverPhotoId: Int? = if case .photo(let photo) = cover { photo.id } else { nil }
+        let coverTrackId = cover.trackId(in: selected)
+        let trackIds = selected.map(\.trackId)
+        func endpoint(title: String?) -> Endpoint {
+            guard let editingId else {
+                return .createPick(title: title, trackIds: trackIds, description: description,
+                                   coverPhotoId: coverPhotoId, coverTrackId: coverTrackId)
+            }
+            return .updatePick(id: editingId, title: title, trackIds: trackIds, description: description,
+                               coverPhotoId: coverPhotoId, coverTrackId: coverTrackId,
+                               keepCover: isKeepingPhoto)
+        }
         // 하입 목록에 없는 곡 = 검색으로 찾아 넣은 곡. 이 값이 0에 수렴하면 통합 목록의
         // 검색 소스는 죽은 코드고, 높으면 검색 품질이 시급해진다.
         let crateIds = Set(crate.map(\.trackId))
         let fromSearch = selected.filter { !crateIds.contains($0.trackId) }.count
         Task {
             do {
-                try await session.api.send(.createPick(title: title, trackIds: selected.map(\.trackId),
-                                                       description: description, coverPhotoId: coverPhotoId))
+                var savedTitle = title
+                do {
+                    try await session.api.send(endpoint(title: title))
+                } catch APIError.server(let code, _, _)
+                            where code == "PICK_TITLE_BLOCKED" && PickTitle.normalized(titleText) == nil {
+                    // 유저가 쓴 제목이 아니라 자동 제목(곡명·가수명)이 금칙어에 걸렸다. 고칠 제목이 없으니 제목 없이 올린다.
+                    // 소개가 걸린 것이면 같은 에러가 다시 와서 아래 토스트로 간다.
+                    try await session.api.send(endpoint(title: nil))
+                    savedTitle = nil
+                }
+                if let editingId {
+                    finishEditing(editingId, title: savedTitle)
+                    return
+                }
                 PostHogSDK.shared.capture("pick_created", properties: [
                     "track_count": selected.count,
                     "has_title": PickTitle.normalized(titleText) != nil,
@@ -570,23 +628,74 @@ struct PickComposeView: View {
                 dismiss()
             } catch APIError.server(let code, _, _) where code == "PICK_COVER_BLOCKED" {
                 // 차단된 사진은 서버가 「내 사진」에서 뺐다. 커버를 앨범으로 돌리고 팝업 → 커버 고르기.
-                cover = .album
+                cover = .album(trackId: nil)
                 showCoverBlocked = true
                 capturePostFailure("blocked")
             } catch APIError.server(_, let message, _) {
                 // 금칙어 필터 등 서버 판정 문구가 있으면 그것을, 없으면 일반 실패 문구.
-                postFailToast = DSToastItem(title: message.isEmpty ? String(localized: "Couldn't post. Try again.") : message)
+                postFailToast = DSToastItem(title: message.isEmpty ? failureText : message)
                 // 마지막 단계까지 와서 못 낸 사람은 이탈로만 보이고 이유가 안 남는다.
                 capturePostFailure("server")
             } catch {
-                postFailToast = DSToastItem(title: String(localized: "Couldn't post. Try again."))
+                if APIError.isConnectionFailure(error) {
+                    focusedField = nil   // 키보드가 팝업을 가리지 않게.
+                    withAnimation { showConnectionLost = true }
+                } else {
+                    postFailToast = DSToastItem(title: failureText)
+                }
                 capturePostFailure("network")
             }
             isPosting = false
         }
     }
 
+    private var postLabel: LocalizedStringKey {
+        if editingId != nil { return isPosting ? "Saving…" : "Save" }
+        return isPosting ? "Posting…" : "Post"
+    }
+
+    private var failureText: String {
+        editingId == nil ? String(localized: "Couldn't post. Try again.") : String(localized: "Couldn't save. Try again.")
+    }
+
+    private var isKeepingPhoto: Bool {
+        if case .current = cover { true } else { false }
+    }
+
+    // MARK: - 수정
+
+    private func loadEditing() async {
+        guard let editingId, selected.isEmpty else { return }
+        editLoadFailed = false
+        guard let detail = try? await session.api.send(.pickBoardDetail(kind: "user", id: editingId),
+                                                       as: API.PickBoardDetail.self),
+              !detail.tracks.isEmpty
+        else {
+            editLoadFailed = true
+            return
+        }
+        selected = detail.tracks.map(PickTrack.init)
+        descText = detail.pick.description ?? ""
+        cover = .existing(url: detail.pick.coverUrl, tracks: selected)
+        // 자동 제목으로 올린 픽은 빈칸으로 연다 — 자동 제목은 30자를 넘을 수 있어 입력칸에 넣으면 잘린 채 저장된다.
+        let title = detail.pick.title ?? ""
+        titleText = title == placeholderTitle ? "" : title
+    }
+
+    /// 목록 카드들은 여기 값으로 바로 바뀌고, 상세·메인·프로필은 `pickEditToken`을 보고 다시 받는다.
+    private func finishEditing(_ id: Int, title: String?) {
+        PostHogSDK.shared.capture("pick_edited", properties: [
+            "pick_id": id, "reordered": reordered, "has_desc": PickTitle.normalized(descText) != nil,
+        ])
+        session.pickTitles[id] = .some(title)
+        session.pickCovers[id] = cover.url(in: selected)
+        session.pickEditToken += 1
+        session.toast = DSToastItem(title: String(localized: "Pick updated"))
+        dismiss()
+    }
+
     private func capturePostFailure(_ reason: String) {
+        guard editingId == nil else { return }   // 만들기 퍼널에 수정 실패가 섞이지 않게.
         PostHogSDK.shared.capture("pick_submit_failed", properties: [
             "reason": reason,
             "track_count": selected.count,

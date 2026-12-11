@@ -46,4 +46,28 @@ struct PickBoardTests {
                                       hidden: LocalModeration.adding("1", to: ""), deleted: [])
         #expect(shown.map(\.kind) == [.editor])
     }
+
+    /// 순서를 바꾸면: 안 고른 커버는 새 첫 곡을 따르고, 직접 고른 커버는 그 곡에 남는다. 고른 곡이 빠지면 첫 곡.
+    @Test func coverFollowsFirstTrackUnlessChosen() {
+        let a = PickTrack(trackId: 1, trackName: "a", artistName: "", artworkUrl: "A")
+        let b = PickTrack(trackId: 2, trackName: "b", artistName: "", artworkUrl: "B")
+        let auto = ComposeCover.album(trackId: nil), chosen = ComposeCover.album(trackId: 1)
+        #expect(auto.url(in: [a, b]) == "A" && auto.url(in: [b, a]) == "B")
+        #expect(chosen.url(in: [b, a]) == "A" && chosen.trackId(in: [b, a]) == 1)
+        #expect(chosen.url(in: [b]) == "B" && chosen.trackId(in: [b]) == nil)
+        #expect(ComposeCover.existing(url: "A", tracks: [a, b]) == .album(trackId: nil))
+        #expect(ComposeCover.existing(url: "B", tracks: [a, b]) == .album(trackId: 2))
+        #expect(ComposeCover.existing(url: "photo", tracks: [a, b]) == .current(url: "photo"))
+    }
+
+    @Test func pickLinkRoundTripsAndRejectsOthers() throws {
+        let link = try #require(PickLink.url(kind: .user, id: 123))
+        #expect(PickLink.card(from: link)?.pickId == 123)
+        #expect(PickLink.card(from: URL(string: "dignify://pick/editor/7")!)?.kind == .editor)
+        #expect(PickLink.url(kind: .weekly, id: 1) == nil)
+        for bad in ["dignify://now-playing", "https://evil.com/pick/user/1", "https://dignify.web.app/pick/user/x",
+                    "https://dignify.web.app/pick/weekly/1", "https://dignify.web.app/"] {
+            #expect(PickLink.card(from: URL(string: bad)!) == nil)
+        }
+    }
 }

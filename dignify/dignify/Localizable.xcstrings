@@ -4,23 +4,6 @@
     "" : {
 
     },
-    "Allow notifications in iPhone Settings" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow notifications in iPhone Settings"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone 설정에서 알림을 허용해 주세요"
-          }
-        }
-      }
-    },
     "—" : {
 
     },
@@ -48,6 +31,28 @@
     },
     "@%@" : {
 
+    },
+    "@%@'s other picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@의 다른 픽"
+          }
+        }
+      }
+    },
+    "@%@'s pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@의 픽"
+          }
+        }
+      }
     },
     "@%@'s pick %lld/%lld" : {
       "extractionState" : "manual",
@@ -122,6 +127,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 선택됨"
+          }
+        }
+      }
+    },
+    "%@ week %lld picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld주차 주간 추천"
           }
         }
       }
@@ -290,6 +306,28 @@
         }
       }
     },
+    "Add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가"
+          }
+        }
+      }
+    },
+    "Add photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 추가"
+          }
+        }
+      }
+    },
     "Add reaction" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -327,6 +365,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "검색에서 추가한 곡"
+          }
+        }
+      }
+    },
+    "Album cover of your picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고른 곡의 앨범 커버"
           }
         }
       }
@@ -378,6 +427,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "내가 만든 픽·좋아요·장르 등 모든 데이터가 삭제되며 되돌릴 수 없어요."
+          }
+        }
+      }
+    },
+    "Allow notifications in iPhone Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications in iPhone Settings"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone 설정에서 알림을 허용해 주세요"
           }
         }
       }
@@ -604,6 +670,39 @@
         }
       }
     },
+    "Change cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버 바꾸기"
+          }
+        }
+      }
+    },
+    "Check your Wi-Fi or mobile data." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wifi 혹은 데이터 연결을 확인해 주세요"
+          }
+        }
+      }
+    },
+    "Choose cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버 고르기"
+          }
+        }
+      }
+    },
     "Choose up to 3 tracks to steer the feed, or leave it to your recent hypes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -643,6 +742,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "닫기"
+          }
+        }
+      }
+    },
+    "Copy link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "링크 복사"
+          }
+        }
+      }
+    },
+    "Couldn't delete. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제하지 못했어요. 다시 시도해주세요."
           }
         }
       }
@@ -752,12 +873,34 @@
         }
       }
     },
+    "Couldn't upload the photo. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 올리지 못했어요. 다시 시도해주세요."
+          }
+        }
+      }
+    },
     "Counted when you listen to a track for 5 seconds or more in the feed. Once per track each time you open the app." : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "피드에서 5초 이상 들으면 한 곡으로 셉니다. 앱을 켠 동안 같은 곡은 한 번만 셉니다."
+          }
+        }
+      }
+    },
+    "Cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커버"
           }
         }
       }
@@ -923,6 +1066,28 @@
         }
       }
     },
+    "Dignify's pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 픽"
+          }
+        }
+      }
+    },
+    "Dignify's pick %lld/%lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 픽 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "Discover indie music and build your taste." : {
       "localizations" : {
         "ko" : {
@@ -987,12 +1152,34 @@
         }
       }
     },
+    "e.g. Songs for a rainy commute home" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예) 비 오는 날 퇴근길에 듣는 노래"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "편집"
+          }
+        }
+      }
+    },
+    "Edit pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽 수정"
           }
         }
       }
@@ -1066,16 +1253,16 @@
     "Every Monday, get 5 picks based on the tracks you like." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "매주 월요일, 좋아요한 곡을 바탕으로 고른 최대 5곡을 보내 드려요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every Monday, get up to 5 picks based on the tracks you like."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매주 월요일, 좋아요한 곡을 바탕으로 고른 최대 5곡을 보내 드려요."
           }
         }
       }
@@ -1273,6 +1460,17 @@
         }
       }
     },
+    "Give 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 보내기"
+          }
+        }
+      }
+    },
     "Give it a few more listens first" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1330,16 +1528,16 @@
     "Hear about artists at night, too?" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "밤에도 아티스트 소식을 알려드릴까요?"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Get artist news at night, too?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밤에도 아티스트 소식을 알려드릴까요?"
           }
         }
       }
@@ -1568,7 +1766,6 @@
       }
     },
     "Link copied" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
@@ -1706,6 +1903,17 @@
         }
       }
     },
+    "More from Dignify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 다른 픽"
+          }
+        }
+      }
+    },
     "My" : {
       "extractionState" : "manual"
     },
@@ -1725,6 +1933,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "마이페이지"
+          }
+        }
+      }
+    },
+    "My photos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 사진"
+          }
+        }
+      }
+    },
+    "Network connection lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 연결이 끊어졌어요"
           }
         }
       }
@@ -1775,16 +2005,16 @@
     "New music from %@\nBe the first to know!" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 신곡\n소식을 받아보세요!"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "New from %@\nGet notified when they drop"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 신곡\n소식을 받아보세요!"
           }
         }
       }
@@ -1792,16 +2022,16 @@
     "New music from artists you like\nBe the first to know!" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "좋아요한 아티스트의 신곡\n소식을 받아보세요!"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "New from artists you like\nGet notified when they drop"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "좋아요한 아티스트의 신곡\n소식을 받아보세요!"
           }
         }
       }
@@ -1813,6 +2043,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "새 픽"
+          }
+        }
+      }
+    },
+    "New pick settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 픽 설정"
+          }
+        }
+      }
+    },
+    "New pick uploaded!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 픽 업로드 성공!"
+          }
+        }
+      }
+    },
+    "New picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로 올라온 Pick"
           }
         }
       }
@@ -1831,16 +2094,16 @@
     "New tracks from artists and this week's sets\n(8:00 AM – 9:00 PM)" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아티스트 신곡, 특집 알림을 보내드려요\n(오후 9:00 ~ 오전 8:00)"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "New tracks from artists and this week's set, even at night\n(9:00 PM – 8:00 AM)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티스트 신곡, 특집 알림을 보내드려요\n(오후 9:00 ~ 오전 8:00)"
           }
         }
       }
@@ -1891,16 +2154,16 @@
     "Night-time ad notifications" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "야간 광고성 정보 알림 수신"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nighttime ad notifications"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "야간 광고성 정보 알림 수신"
           }
         }
       }
@@ -2053,6 +2316,17 @@
         }
       }
     },
+    "Notifications are off on this device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 알림이 꺼져 있어요"
+          }
+        }
+      }
+    },
     "Notify me" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2152,6 +2426,17 @@
         }
       }
     },
+    "One-line intro (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 줄 소개 (선택)"
+          }
+        }
+      }
+    },
     "Open any track in YouTube Music, not just Apple Music." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2163,6 +2448,17 @@
         }
       }
     },
+    "Open Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 열기"
+          }
+        }
+      }
+    },
     "Packed with hooks, switches lanes mid-song, made to be watched too." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2170,6 +2466,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "훅이 잔뜩 들어가고, 곡 중간에 확 바뀌고, 보는 재미까지 있다"
+          }
+        }
+      }
+    },
+    "Past weekly picks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 주간 추천"
           }
         }
       }
@@ -2259,6 +2566,17 @@
         }
       }
     },
+    "Pick updated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽을 수정했어요"
+          }
+        }
+      }
+    },
     "Pick your kind of night" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2273,6 +2591,28 @@
     "Picks" : {
       "extractionState" : "manual"
     },
+    "Picks has a new look: picks that match your taste up top, the newest ones below." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picks 화면이 새로워졌어요. 위에는 내 취향과 겹치는 픽, 아래에는 새로 올라온 픽이 보여요."
+          }
+        }
+      }
+    },
+    "Picks that match your taste" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 취향과 겹치는 Pick"
+          }
+        }
+      }
+    },
     "Picks: put a few tracks together and send them out." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2280,6 +2620,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "픽 — 좋아하는 곡을 묶어서 남들에게 보내보세요."
+          }
+        }
+      }
+    },
+    "Play all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 재생"
           }
         }
       }
@@ -2302,6 +2653,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "잠시 후 다시 시도해주세요"
+          }
+        }
+      }
+    },
+    "Please upload a different photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사진을 업로드해 주세요"
           }
         }
       }
@@ -2334,6 +2696,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "올리는 중…"
+          }
+        }
+      }
+    },
+    "Press and hold a pick card to report, block, rename, or delete." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽 카드를 길게 누르면 신고·차단이나 제목 수정·삭제를 할 수 있어요."
           }
         }
       }
@@ -2557,6 +2930,17 @@
         }
       }
     },
+    "Remove 🔥" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 취소"
+          }
+        }
+      }
+    },
     "Remove like" : {
       "localizations" : {
         "ko" : {
@@ -2756,6 +3140,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "방금 발견한 곡을 저장할 때"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 중…"
           }
         }
       }
@@ -3172,6 +3567,17 @@
         }
       }
     },
+    "Tap a pick to see its tracks first, then play it all or start from any track." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽을 누르면 곡 목록부터 보여 드려요. 전체 재생도, 원하는 곡부터 듣기도 할 수 있어요."
+          }
+        }
+      }
+    },
     "Tap to jump to it" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3196,16 +3602,16 @@
     "Tapping Notify me means you agree to receive advertising information." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'알림 받기'를 누르면 광고성 정보 수신에 동의해요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "By tapping 'Notify me', you agree to receive promotional notifications from Dignify."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'알림 받기'를 누르면 광고성 정보 수신에 동의해요."
           }
         }
       }
@@ -3213,16 +3619,16 @@
     "Tapping Notify me means you agree to receive night-time advertising information (8:00 AM – 9:00 PM)." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'알림 받기'를 누르면 야간(오후 9:00 ~ 오전 8:00)\n광고성 정보 수신에 동의해요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "By tapping 'Notify me', you agree to receive promotional notifications at night (9:00 PM – 8:00 AM)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'알림 받기'를 누르면 야간(오후 9:00 ~ 오전 8:00)\n광고성 정보 수신에 동의해요."
           }
         }
       }
@@ -3408,6 +3814,28 @@
         }
       }
     },
+    "This photo can't be used as a cover because it doesn't follow our community guidelines." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커뮤니티 가이드라인에 맞지 않기 때문에,\n커버로 쓸 수 없는 사진이에요."
+          }
+        }
+      }
+    },
+    "This pick was deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제된 픽이에요"
+          }
+        }
+      }
+    },
     "This week" : {
       "localizations" : {
         "ko" : {
@@ -3465,16 +3893,16 @@
     "To get updates, turn on **Settings > Notifications**." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "소식을 받으려면 **기기 설정 > 알림**을 켜주세요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on **Settings › Notifications** to get them."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소식을 받으려면 **기기 설정 > 알림**을 켜주세요."
           }
         }
       }
@@ -3620,16 +4048,16 @@
     "Turn on ad notifications first." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "광고성 정보 알림을 먼저 동의해야해요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on ad notifications first"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "광고성 정보 알림을 먼저 동의해야해요."
           }
         }
       }
@@ -3663,6 +4091,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "알림을 켜두면 다음 편이 올라올 때 알려드려요."
+          }
+        }
+      }
+    },
+    "Turn on notifications for Dignify in Settings to get them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정에서 Dignify 알림을 켜야 받을 수 있어요."
           }
         }
       }
@@ -3717,6 +4156,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "최대 %lld곡까지 담을 수 있어요."
+          }
+        }
+      }
+    },
+    "Use album as cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범으로 커버 설정"
+          }
+        }
+      }
+    },
+    "Use photo as cover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진으로 커버 설정"
           }
         }
       }
@@ -3884,6 +4345,17 @@
         }
       }
     },
+    "When you make a pick, add a one-line intro, reorder tracks, and use your own photo as the cover." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "픽을 만들 때 한 줄 소개를 쓰고, 곡 순서를 바꾸고, 내 사진을 커버로 쓸 수 있어요."
+          }
+        }
+      }
+    },
     "With the screen off, each track rolls into the next one on its own." : {
       "localizations" : {
         "ko" : {
@@ -4046,16 +4518,16 @@
     "You need to opt in to ad notifications before setting night-time ones." : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "광고성 정보 알림 수신을 동의해야 야간 알림을 설정할 수 있어요."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Night notifications need ad notifications to be on."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "광고성 정보 알림 수신을 동의해야 야간 알림을 설정할 수 있어요."
           }
         }
       }
@@ -4063,16 +4535,16 @@
     "You opted in to Dignify ad notifications on %@" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 광고성 정보를 %@에 동의했어요"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You agreed to promotional notifications from Dignify on %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 광고성 정보를 %@에 동의했어요"
           }
         }
       }
@@ -4080,16 +4552,16 @@
     "You opted in to Dignify night-time ad notifications on %@" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 야간 광고성 정보를 %@에 동의했어요"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You agreed to nighttime promotional notifications from Dignify on %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 야간 광고성 정보를 %@에 동의했어요"
           }
         }
       }
@@ -4097,16 +4569,16 @@
     "You opted out of Dignify ad notifications on %@" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 광고성 정보를 %@에 거부했어요"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You declined promotional notifications from Dignify on %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 광고성 정보를 %@에 거부했어요"
           }
         }
       }
@@ -4114,16 +4586,16 @@
     "You opted out of Dignify night-time ad notifications on %@" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 야간 광고성 정보를 %@에 거부했어요"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "You declined nighttime promotional notifications from Dignify on %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dignify의 야간 광고성 정보를 %@에 거부했어요"
           }
         }
       }
@@ -4374,402 +4846,6 @@
     },
     "확인" : {
 
-    },
-    "Notifications are off on this device" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기기 알림이 꺼져 있어요"
-          }
-        }
-      }
-    },
-    "Turn on notifications for Dignify in Settings to get them." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정에서 Dignify 알림을 켜야 받을 수 있어요."
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 열기"
-          }
-        }
-      }
-    },
-    "Dignify's pick %lld/%lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 픽 %1$lld/%2$lld"
-          }
-        }
-      }
-    },
-    "%@ week %lld picks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$lld주차 주간 추천"
-          }
-        }
-      }
-    },
-    "Dignify's pick" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 픽"
-          }
-        }
-      }
-    },
-    "@%@'s pick" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@%@의 픽"
-          }
-        }
-      }
-    },
-    "@%@'s other picks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "@%@의 다른 픽"
-          }
-        }
-      }
-    },
-    "More from Dignify" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dignify의 다른 픽"
-          }
-        }
-      }
-    },
-    "Past weekly picks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지난 주간 추천"
-          }
-        }
-      }
-    },
-    "Remove 🔥" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🔥 취소"
-          }
-        }
-      }
-    },
-    "Give 🔥" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🔥 보내기"
-          }
-        }
-      }
-    },
-    "Couldn't delete. Please try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "삭제하지 못했어요. 다시 시도해주세요."
-          }
-        }
-      }
-    },
-    "Picks that match your taste" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "내 취향과 겹치는 Pick"
-          }
-        }
-      }
-    },
-    "New picks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새로 올라온 Pick"
-          }
-        }
-      }
-    },
-    "New pick uploaded!" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 픽 업로드 성공!"
-          }
-        }
-      }
-    },
-    "Play all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전체 재생"
-          }
-        }
-      }
-    },
-    "Cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커버"
-          }
-        }
-      }
-    },
-    "One-line intro (optional)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "한 줄 소개 (선택)"
-          }
-        }
-      }
-    },
-    "New pick settings" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "새 픽 설정"
-          }
-        }
-      }
-    },
-    "e.g. Songs for a rainy commute home" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "예) 비 오는 날 퇴근길에 듣는 노래"
-          }
-        }
-      }
-    },
-    "Change cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커버 바꾸기"
-          }
-        }
-      }
-    },
-    "Please upload a different photo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 사진을 업로드해 주세요"
-          }
-        }
-      }
-    },
-    "This photo can't be used as a cover because it doesn't follow our community guidelines." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커뮤니티 가이드라인에 맞지 않기 때문에,\n커버로 쓸 수 없는 사진이에요."
-          }
-        }
-      }
-    },
-    "Album cover of your picks" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "고른 곡의 앨범 커버"
-          }
-        }
-      }
-    },
-    "My photos" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "내 사진"
-          }
-        }
-      }
-    },
-    "Add" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "추가"
-          }
-        }
-      }
-    },
-    "Use album as cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앨범으로 커버 설정"
-          }
-        }
-      }
-    },
-    "Use photo as cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사진으로 커버 설정"
-          }
-        }
-      }
-    },
-    "Choose cover" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커버 고르기"
-          }
-        }
-      }
-    },
-    "Add photo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사진 추가"
-          }
-        }
-      }
-    },
-    "Couldn't upload the photo. Please try again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사진을 올리지 못했어요. 다시 시도해주세요."
-          }
-        }
-      }
-    },
-    "Picks has a new look: picks that match your taste up top, the newest ones below." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picks 화면이 새로워졌어요. 위에는 내 취향과 겹치는 픽, 아래에는 새로 올라온 픽이 보여요."
-          }
-        }
-      }
-    },
-    "Tap a pick to see its tracks first, then play it all or start from any track." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "픽을 누르면 곡 목록부터 보여 드려요. 전체 재생도, 원하는 곡부터 듣기도 할 수 있어요."
-          }
-        }
-      }
-    },
-    "When you make a pick, add a one-line intro, reorder tracks, and use your own photo as the cover." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "픽을 만들 때 한 줄 소개를 쓰고, 곡 순서를 바꾸고, 내 사진을 커버로 쓸 수 있어요."
-          }
-        }
-      }
-    },
-    "Press and hold a pick card to report, block, rename, or delete." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "픽 카드를 길게 누르면 신고·차단이나 제목 수정·삭제를 할 수 있어요."
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

@@ -34,9 +34,13 @@ struct dignifyApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView()
-                // dignify://now-playing은 Live Activity의 widgetURL. 다른 URL은 아직 없다.
+                // dignify://now-playing은 Live Activity의 widgetURL. 나머지는 픽 공유 링크(`PickLink`).
                 .onOpenURL { url in
                     AppOpenTracker.opened(by: url.host == "now-playing" ? "app_opened_now_playing" : "app_opened_link")
+                    if let card = PickLink.card(from: url) {
+                        AppSession.current?.pendingPickLink = card
+                        AppSession.current?.selectedTab = .picks
+                    }
                 }
         }
         .onChange(of: scenePhase) { _, phase in

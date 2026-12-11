@@ -20,6 +20,8 @@ nonisolated struct Endpoint {
     var needsAuth: Bool = true             // false면 Bearer 미주입 (/auth/apple, /auth/refresh)
     /// JSON이 아닌 바디(멀티파트 업로드). 있으면 `body`보다 우선한다.
     var rawBody: (data: Data, contentType: String)? = nil
+    /// 데이터가 오가지 않은 채 기다리는 상한(초). nil이면 URLSession 기본값 60초.
+    var timeout: TimeInterval? = nil
 }
 
 // MARK: - APIError
@@ -30,6 +32,12 @@ nonisolated enum APIError: Error {
     case http(status: Int)                 // 봉투 없는 4xx/5xx
     case transport(Error)                  // 네트워크/타임아웃
     case decoding(Error)
+
+    /// 연결이 끊겼거나 응답이 안 와서 실패했나(서버가 답한 실패·요청 취소는 아니다).
+    static func isConnectionFailure(_ error: Error) -> Bool {
+        guard case APIError.transport(let underlying) = error else { return false }
+        return !(underlying is CancellationError) && (underlying as? URLError)?.code != .cancelled
+    }
 }
 
 private nonisolated struct ErrorEnvelope: Decodable { let code: String; let message: String }
@@ -128,6 +136,7 @@ actor APIClient {
 
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
+        if let timeout = endpoint.timeout { request.timeoutInterval = timeout }
         if let raw = endpoint.rawBody {
             request.setValue(raw.contentType, forHTTPHeaderField: "Content-Type")
             request.httpBody = raw.data

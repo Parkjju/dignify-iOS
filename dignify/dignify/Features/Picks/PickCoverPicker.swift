@@ -2,10 +2,39 @@ import SwiftUI
 import PhotosUI
 import PostHog
 
-/// 새 픽의 커버. 앨범 = 지금 첫 곡 커버(서버에 저장하지 않고 첫 곡을 따라간다), 사진 = 「내 사진」 한 장(id로 보낸다).
+/// 픽의 커버. 앨범은 `trackId`가 없으면 지금 첫 곡을 따라가고, 직접 고르면 순서를 바꿔도 그 곡에 남는다.
+/// 사진은 「내 사진」 한 장(id로 보낸다).
 enum ComposeCover: Equatable {
-    case album
+    case album(trackId: Int?)
     case photo(API.CoverPhoto)
+    /// 수정할 때만: 이미 걸려 있는 사진. 서버가 사진 id를 안 내려 줘서 「그대로」라고만 보낸다.
+    case current(url: String)
+
+    /// 수정 화면에 들어올 때의 커버. 곡의 앨범이면 그 곡, 아니면 올려 둔 사진이다.
+    static func existing(url: String, tracks: [PickTrack]) -> ComposeCover {
+        guard let index = tracks.firstIndex(where: { $0.artworkUrl == url }) else { return .current(url: url) }
+        return .album(trackId: index == 0 ? nil : tracks[index].trackId)
+    }
+
+    /// 커버가 되는 곡. 고른 곡이 픽에서 빠졌으면 첫 곡. 사진이면 nil.
+    func albumTrack(in tracks: [PickTrack]) -> PickTrack? {
+        guard case .album(let id) = self else { return nil }
+        return tracks.first { $0.trackId == id } ?? tracks.first
+    }
+
+    func url(in tracks: [PickTrack]) -> String? {
+        switch self {
+        case .album: albumTrack(in: tracks)?.artworkUrl
+        case .photo(let photo): photo.url
+        case .current(let url): url
+        }
+    }
+
+    /// 서버에 보낼 곡 id. 첫 곡을 따라가는 중이거나 고른 곡이 빠졌으면 nil.
+    func trackId(in tracks: [PickTrack]) -> Int? {
+        guard case .album(let id?) = self, tracks.contains(where: { $0.trackId == id }) else { return nil }
+        return id
+    }
 }
 
 /// 한 줄 소개 규칙: 최대 100자·줄바꿈 3개. 서버(`PICK_DESCRIPTION_INVALID`)와 같은 값.
@@ -39,37 +68,31 @@ struct OutlineField: ViewModifier {
 }
 
 /// 커버 고르기(app-changes 8번). 큰 미리보기 240 · 고른 곡의 앨범 커버 · 내 사진(맨 앞은 늘 + 칸).
-/// 칸 탭 = 미리보기 변경 + brand 2pt 테두리, 확인 = 적용하고 돌아감, 뒤로 = 안 바뀜.
+/// 지금 커버인 칸에 brand 2pt 테두리(들어올 때도, QA CV-12), 칸 탭 = 미리보기 변경, 확인 = 적용하고 돌아감, 뒤로 = 안 바뀜.
 /// 사진 검수는 여기가 아니라 새 픽 설정 「올리기」 때 서버가 한다.
 struct PickCoverPicker: View {
-    let firstTrack: PickTrack?
+    let tracks: [PickTrack]
     let current: ComposeCover
     let onConfirm: (ComposeCover) -> Void
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var photos: [API.CoverPhoto] = []
-    /// 여기서 고른 칸. nil = 아직 안 고름(테두리 없음, 미리보기는 들어올 때 커버).
+    /// 여기서 고른 칸. nil = 아직 안 고름(들어올 때 커버를 보여 준다).
     @State private var picked: ComposeCover?
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var isUploading = false
     @State private var toast: DSToastItem?
+    @State private var showConnectionLost = false
 
     private var shown: ComposeCover { picked ?? current }
-
-    private var previewURL: String? {
-        switch shown {
-        case .album: firstTrack?.artworkUrl
-        case .photo(let photo): photo.url
-        }
-    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    RemoteImage(url: previewURL?.itunesArtworkURL(size: 600)) { DSColor.surface }
+                    RemoteImage(url: shown.url(in: tracks)?.itunesArtworkURL(size: 600), missingIcon: "music.note") { DSColor.surface }
                         .aspectRatio(contentMode: .fill)
                         .frame(width: 240, height: 240)
                         .clipShape(RoundedRectangle(cornerRadius: DSRadius.large, style: .continuous))
@@ -78,20 +101,22 @@ struct PickCoverPicker: View {
                         .padding(.top, 12)
 
                     header("Album cover of your picks")
-                    // ponytail: 서버는 앨범 커버 = 첫 곡으로만 받는다(따로 저장 안 함) — 그래서 첫 곡 한 칸만 둔다.
-                    // 다른 곡의 앨범을 고르게 하려면 서버에 그 곡 id(또는 URL)를 받는 필드가 먼저 있어야 한다.
-                    if let firstTrack {
-                        option(.album, url: firstTrack.artworkUrl) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(firstTrack.trackName)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(DSColor.textPrimary)
-                                Text(firstTrack.artistName)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(DSColor.textTertiary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: 12) {
+                            ForEach(tracks) { track in
+                                option(.album(trackId: track.trackId), url: track.artworkUrl) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(track.trackName)
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundStyle(DSColor.textPrimary)
+                                        Text(track.artistName)
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(DSColor.textTertiary)
+                                    }
+                                    .lineLimit(1)
+                                    .frame(width: 72, alignment: .leading)
+                                }
                             }
-                            .lineLimit(1)
-                            .frame(width: 72, alignment: .leading)
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 10)
@@ -118,7 +143,7 @@ struct PickCoverPicker: View {
                 }
             }
             HStack(spacing: 14) {
-                Text(shown == .album ? LocalizedStringKey("Use album as cover") : "Use photo as cover")
+                Text(shown.albumTrack(in: tracks) != nil ? LocalizedStringKey("Use album as cover") : "Use photo as cover")
                     .font(DSTypography.body)
                     .foregroundStyle(DSColor.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -150,6 +175,7 @@ struct PickCoverPicker: View {
             Task { await upload(item) }
         }
         .task { await loadPhotos() }
+        .connectionLostPopup(isPresented: $showConnectionLost)
     }
 
     private func header(_ title: LocalizedStringKey, action: (() -> Void)? = nil) -> some View {
@@ -173,12 +199,12 @@ struct PickCoverPicker: View {
                                        @ViewBuilder caption: () -> Caption) -> some View {
         Button { picked = cover } label: {
             VStack(alignment: .leading, spacing: 6) {
-                RemoteImage(url: url.itunesArtworkURL(size: 200)) { DSColor.surface }
+                RemoteImage(url: url.itunesArtworkURL(size: 200), missingIcon: "music.note") { DSColor.surface }
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 72, height: 72)
                     .clipShape(RoundedRectangle(cornerRadius: DSRadius.medium, style: .continuous))
                     .overlay {
-                        if picked == cover {
+                        if isSelected(cover) {
                             RoundedRectangle(cornerRadius: DSRadius.medium, style: .continuous)
                                 .strokeBorder(DSColor.brand, lineWidth: 2)
                         }
@@ -187,6 +213,14 @@ struct PickCoverPicker: View {
             }
         }
         .buttonStyle(PickPressStyle(scale: 0.96))
+    }
+
+    private func isSelected(_ option: ComposeCover) -> Bool {
+        switch (shown, option) {
+        case (.album, .album): shown.albumTrack(in: tracks) == option.albumTrack(in: tracks)
+        case (.current(let url), .photo(let photo)): photo.url == url
+        default: shown == option
+        }
     }
 
     /// 맨 앞 + 칸. 사진이 있어도 늘 남는다.
@@ -233,12 +267,16 @@ struct PickCoverPicker: View {
         } catch {
             var reason = "network"
             if let api = error as? APIError, case .server(let code, _, _) = api { reason = code }
-            fail(reason: reason)
+            fail(reason: reason, connectionLost: APIError.isConnectionFailure(error))
         }
     }
 
-    private func fail(reason: String) {
+    private func fail(reason: String, connectionLost: Bool = false) {
         PostHogSDK.shared.capture("pick_cover_photo_uploaded", properties: ["ok": false, "reason": reason])
+        if connectionLost {
+            withAnimation { showConnectionLost = true }
+            return
+        }
         // 하루 한도·형식·서버 실패 모두 같은 문구(서버 계약: 일반 실패 토스트).
         toast = DSToastItem(title: String(localized: "Couldn't upload the photo. Please try again."))
     }

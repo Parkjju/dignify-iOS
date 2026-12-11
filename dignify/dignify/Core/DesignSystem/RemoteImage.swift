@@ -7,22 +7,33 @@ import UIKit
 /// 캐시 히트는 즉시 뜨고(placeholder 깜빡임 없음), 미스만 네트워크로 받는다.
 struct RemoteImage<Placeholder: View>: View {
     let url: URL?
+    /// 주소가 없거나 못 받았을 때 빈 칸 위에 얹는 SF Symbol(기본 이미지). 받는 중엔 안 보인다.
+    var missingIcon: String? = nil
     @ViewBuilder var placeholder: () -> Placeholder
     @State private var image: UIImage?
+    @State private var failed = false
 
     var body: some View {
         Group {
             if let image {
                 Image(uiImage: image).resizable()
             } else {
-                placeholder()
+                placeholder().overlay {
+                    if failed, let missingIcon {
+                        Image(systemName: missingIcon)
+                            .font(.system(size: 20))
+                            .foregroundStyle(DSColor.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
         }
         .task(id: url) { await load() }
     }
 
     private func load() async {
-        guard let url else { image = nil; return }
+        failed = false
+        guard let url else { image = nil; failed = true; return }
         let request = URLRequest(url: url)
         if let cached = URLCache.shared.cachedResponse(for: request),
            let img = UIImage(data: cached.data) {
@@ -31,7 +42,10 @@ struct RemoteImage<Placeholder: View>: View {
         }
         image = nil
         guard let (data, _) = try? await URLSession.shared.data(for: request),
-              let img = UIImage(data: data) else { return }
+              let img = UIImage(data: data) else {
+            failed = !Task.isCancelled
+            return
+        }
         image = img
     }
 }

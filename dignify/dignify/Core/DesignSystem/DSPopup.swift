@@ -78,6 +78,19 @@ struct DSNoticePopup: View {
     }
 }
 
+extension View {
+    /// 네트워크 연결 실패 안내(1.4.0 QA 31·129·144행). 입력값이 남는 화면에서 쓴다 — 확인하고 다시 누르면 된다.
+    func connectionLostPopup(isPresented: Binding<Bool>) -> some View {
+        overlay {
+            if isPresented.wrappedValue {
+                DSNoticePopup(title: "Network connection lost",
+                              message: "Check your Wi-Fi or mobile data.",
+                              onDismiss: { withAnimation { isPresented.wrappedValue = false } })
+            }
+        }
+    }
+}
+
 /// 광고성 동의 팝업(Popup `row`) — 야간 동의·「설정 열기」 안내. 마크 없이 제목·설명, 아래 가로 두 칸.
 /// 딤을 눌러도 안 닫힌다(동의는 명시적 선택만).
 struct DSConsentPopup: View {

@@ -12,6 +12,7 @@ struct PickAllView: View {
     @State private var reachedEnd = false
     @State private var isPaging = false
     @State private var loadFailed = false
+    @State private var showConnectionLost = false
     /// 받은 페이지 수 = 스크롤 깊이(PostHog).
     @State private var pages = 0
     @State private var next: PickRoute?
@@ -66,6 +67,7 @@ struct PickAllView: View {
         .pickNavigation(title: title)
         .navigationDestination(item: $next) { PickRouteView(route: $0) }
         .pickMenu(target: $menuTarget)
+        .connectionLostPopup(isPresented: $showConnectionLost)
         .task {
             guard items.isEmpty else { return }
             PostHogSDK.shared.capture("pick_all_viewed", properties: ["section": section.analyticsName])
@@ -86,6 +88,8 @@ struct PickAllView: View {
     private func loadMore() async {
         guard !reachedEnd, !isPaging else { return }
         isPaging = true
+        // 스크롤할 때마다 자동으로 다시 부르므로, 끊긴 채로는 팝업을 처음 한 번만 띄운다.
+        let alreadyFailed = loadFailed
         loadFailed = false
         defer { isPaging = false }
         let endpoint: Endpoint = switch section {
@@ -107,6 +111,7 @@ struct PickAllView: View {
             ])
         } catch {
             loadFailed = true
+            if !alreadyFailed, APIError.isConnectionFailure(error) { withAnimation { showConnectionLost = true } }
         }
     }
 }

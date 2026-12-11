@@ -75,10 +75,10 @@ struct MainTabView: View {
         }
     }
 
-    /// 게스트는 피드만 쓴다. Picks·마이 탭은 로그인 유도 화면으로 막는다(feed_coachmark 1.0).
+    /// 게스트는 피드와 Picks를 본다(안드로이드와 같다). 🔥·만들기는 누를 때 로그인 시트, 마이 탭은 화면째 막는다.
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
-        if tab != .feed, session.authState == .guest {
+        if tab == .myPage, session.authState == .guest {
             GuestSignInPromptView()
         } else {
             tab.makeContentView()
@@ -86,7 +86,7 @@ struct MainTabView: View {
     }
 }
 
-/// 게스트가 Picks·마이 탭을 열었을 때 노출되는 로그인 유도 화면.
+/// 게스트가 마이 탭을 열었을 때 노출되는 로그인 유도 화면.
 private struct GuestSignInPromptView: View {
     @Environment(AppSession.self) private var session
 

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// 한 줄에 안 들어가는 글자만 흐른다(Components › Marquee, 픽 상세 곡 행).
-/// 1.5초 멈춤 → 끝까지 → 1.5초 멈춤 → 처음으로(같은 속도로 돌아온다), 반복. 넘치는 줄만 오른쪽 끝 12pt가 흐리다.
+/// 1.5초 멈춤 → 왼쪽으로 한 바퀴, 반복. 같은 글자가 뒤따라와 **한 방향으로만** 흐른다(QA PD-16, 되돌아오지 않는다).
+/// 넘치는 줄만 오른쪽 끝 12pt가 흐리다.
 /// 동작 줄이기면 말줄임. `.task`라 화면에서 사라진 행(Lazy 스택 밖)은 멈춘다.
 struct MarqueeText: View {
     let text: String
@@ -9,6 +10,8 @@ struct MarqueeText: View {
     var delay: Double = 0
     var speed: Double = 30
     var pause: Double = 1.5
+    /// 앞 글자의 끝과 뒤따라오는 글자 사이.
+    var gap: CGFloat = 40
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var boxWidth: CGFloat = 0
@@ -30,8 +33,12 @@ struct MarqueeText: View {
             }
             .overlay(alignment: .leading) {
                 if moving {
-                    Text(text).fixedSize().offset(x: offset)
-                        .accessibilityHidden(true)
+                    HStack(spacing: gap) {
+                        Text(text).fixedSize()
+                        Text(text).fixedSize()
+                    }
+                    .offset(x: offset)
+                    .accessibilityHidden(true)
                 }
             }
             .clipped()
@@ -50,16 +57,15 @@ struct MarqueeText: View {
     private func run() async {
         offset = 0
         guard moving else { return }
-        let distance = overflow
+        let distance = fullWidth + gap
         let move = Double(distance / speed)
         do {
             try await Task.sleep(for: .seconds(delay))
             while true {
                 try await Task.sleep(for: .seconds(pause))
                 withAnimation(.linear(duration: move)) { offset = -distance }
-                try await Task.sleep(for: .seconds(move + pause))
-                withAnimation(.linear(duration: move)) { offset = 0 }
                 try await Task.sleep(for: .seconds(move))
+                offset = 0   // 뒤따라온 글자가 처음 자리에 와 있어 되돌려도 티가 안 난다.
             }
         } catch {
             offset = 0   // 취소(행이 사라짐·글자 바뀜)

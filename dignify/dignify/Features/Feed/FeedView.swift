@@ -66,8 +66,9 @@ struct FeedView: View {
     /// 연관 구간에서 연달아 넘긴 수. 5가 되면 남은 연관 곡을 버리고 평소 피드로 간다.
     /// 좋아요하거나 끝까지 들으면 0.
     @State private var relatedSkips = 0
-    /// 방금 떠난 곡을 끝까지 들었는가. 체류는 카드 전환(`updateWindow`) 중에 먼저 발사돼서 여기 남는다.
-    @State private var fullListenTrackId: Int?
+    /// 마지막으로 체류가 발사된 곡과 그 합계. 카드 전환(`updateWindow`) 중에 먼저 발사돼서 여기 남는다.
+    /// 백그라운드로 나가면 한 곡의 체류가 나뉘어 오므로 같은 곡이면 더한다.
+    @State private var lastDwell: (trackId: Int, seconds: Double)?
     /// 앞에 세워 본 신곡 id. 5초 안에 넘긴 곡은 서버 청취 기록에 없어 다시 오기 때문에 기기가 거른다.
     @AppStorage("seenNewReleases") private var seenNewReleasesRaw = ""
     /// 지금 앞세운 세트의 식별자. 완주 시점에 seenCurationSet으로 옮겨 적는다.
@@ -564,6 +565,7 @@ struct FeedView: View {
             resolveSafeInsets()
             audio.onListen = { trackId in recordListen(trackId: trackId) }
             audio.onDwell = { trackId, seconds in logDwell(trackId: trackId, seconds: seconds) }
+            audio.onCardDwell = { logCardDwell($0) }
             audio.onPlaybackStart = { trackId, latency in
                 logPlaybackStart(trackId: trackId, latency: latency)
             }
@@ -963,6 +965,7 @@ struct FeedView: View {
         isSearching = true
         searchFocused = true
         audio.pauseCurrent()              // 검색 중엔 재생 정지.
+        audio.endCard()                   // 검색 화면이 카드를 덮는다.
     }
 
     /// 확정 없이 검색 모드만 빠져나온다(바깥 탭/뒤로). 결과·activeQuery는 유지.
@@ -1011,6 +1014,7 @@ struct FeedView: View {
             // feedList를 교체하면 currentIndex는 0 그대로라 .onChange(of:currentIndex)가 안 터진다.
             // 오디오 윈도우를 직접 갱신하지 않으면 이전 피드 트랙 player가 남아 그게 재생됨.
             audio.updateWindow(feeds: feedList, current: currentIndex)
+            logTrackViewed()   // 같은 이유로 첫 결과의 노출도 직접 남긴다(onChange가 돌아도 lastViewedTrackId가 중복을 거른다).
         } catch {
             loadFailed = true
             PostHogSDK.shared.capture("search_performed",
@@ -1179,6 +1183,7 @@ struct FeedView: View {
             "source": source(for: feed.trackId),
             "background": audio.isBackground,
         ])
+        audio.beginCard(trackId: feed.trackId, source: source(for: feed.trackId))
         session.sessionTrackViews += 1
         maybeAskReview()
     }
@@ -1296,7 +1301,9 @@ struct FeedView: View {
         guard let range = relatedRange, new == old + 1, range.contains(old),
               feedList.indices.contains(old) else { return }
         let left = feedList[old]
-        if left.isHyped || fullListenTrackId == left.trackId {
+        // ponytail: 미리듣기가 30초라 28초 이상이면 끝까지 들은 것으로 본다.
+        let heardFully = lastDwell.map { $0.trackId == left.trackId && $0.seconds >= 28 } ?? false
+        if left.isHyped || heardFully {
             relatedSkips = 0
             return
         }
@@ -1321,14 +1328,24 @@ struct FeedView: View {
     /// 트랙을 떠날 때 실제 재생 시간을 남긴다. 청취 임계값(5초) 튜닝용 원시 분포 —
     /// track_listened는 임계값 통과 여부만 알려줘서 임계선을 어디로 옮길지 못 본다.
     private func logDwell(trackId: Int, seconds: Double) {
-        // ponytail: 미리듣기가 30초라 28초 이상이면 끝까지 들은 것으로 본다(연관 구간 넘김 카운터가 쓴다).
-        if seconds >= 28 { fullListenTrackId = trackId }
+        let earlier = lastDwell.flatMap { $0.trackId == trackId ? $0.seconds : nil } ?? 0
+        lastDwell = (trackId, earlier + seconds)
         PostHogSDK.shared.capture("track_dwell", properties: [
             "track_id": trackId, "seconds": (seconds * 10).rounded() / 10,
             "source": source(for: trackId),
             // 발사 시점이 아니라 체류 구간 전체를 본다 — 백그라운드에서 10분 듣고 복귀해
             // 스와이프하면 발사는 포그라운드에서 일어나기 때문이다.
+            // 1.4.0부터 백그라운드로 나가기 전 몫은 나가는 순간 false로 따로 온다(한 곡에 두 건).
             "background": audio.dwellHadBackground,
+        ])
+    }
+
+    /// 카드가 떠 있던 시간. `track_viewed`와 한 건씩 짝이 맞는다 — 소리가 나기 전에 넘긴 곡도 온다.
+    /// `track_dwell`(소리가 난 시간)과 뜻이 달라 서로 바꿔 쓰면 안 된다.
+    private func logCardDwell(_ card: FeedAudioController.CardDwell) {
+        PostHogSDK.shared.capture("track_card_dwell", properties: [
+            "track_id": card.trackId, "seconds": (card.seconds * 10).rounded() / 10,
+            "source": card.source, "background": card.background,
         ])
     }
 
