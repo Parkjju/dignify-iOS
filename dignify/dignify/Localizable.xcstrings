@@ -746,17 +746,6 @@
         }
       }
     },
-    "Copy link" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "링크 복사"
-          }
-        }
-      }
-    },
     "Couldn't delete. Please try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1761,16 +1750,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "예상 유형"
-          }
-        }
-      }
-    },
-    "Link copied" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "링크가 복사됐어요"
           }
         }
       }

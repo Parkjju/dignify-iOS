@@ -545,10 +545,10 @@ extension View {
     }
 }
 
-// MARK: - 공유 링크
+// MARK: - 픽 링크
 
-/// `https://dignify.web.app/pick/user/123`. 앱이 있으면 픽 상세, 없으면 `dignify-web/pick.html`(스토어 안내).
-/// 그 페이지의 「앱에서 열기」는 `dignify://pick/user/123`으로 온다.
+/// `https://dignify.web.app/pick/user/123`. 앱이 있으면 픽 상세, 없으면 `dignify-web/pick.html`이 스토어로 보낸다.
+/// 카카오톡처럼 자체 브라우저로 여는 앱에서는 그 페이지가 `dignify://pick/user/123`으로 앱을 연다.
 enum PickLink {
     static let host = "dignify.web.app"
 
@@ -571,42 +571,6 @@ enum PickLink {
         return API.PickCard(kind: kind, pickId: id, title: nil, nickname: nil, isMine: false,
                             publishedAt: .now, trackCount: 0, genres: [], coverUrl: "", description: nil,
                             fireCount: 0, myFire: false, reason: nil, round: nil)
-    }
-}
-
-/// 공유 시트의 「링크 복사」. 이미지와 URL을 같이 넘기면 인스타그램처럼 이미지만 받는 앱이
-/// 목록에서 빠질 수 있어, 이미지는 그대로 두고 링크는 동작 하나로 얹는다.
-final class CopyPickLinkActivity: UIActivity {
-    private let link: URL
-    private let onCopy: () -> Void
-
-    init(link: URL, onCopy: @escaping () -> Void) {
-        self.link = link
-        self.onCopy = onCopy
-        super.init()
-    }
-
-    override class var activityCategory: UIActivity.Category { .action }
-    override var activityType: UIActivity.ActivityType? { .init("parkjju.dignify.copyPickLink") }
-    override var activityTitle: String? { String(localized: "Copy link") }
-    override var activityImage: UIImage? { UIImage(systemName: "link") }
-    override func canPerform(withActivityItems activityItems: [Any]) -> Bool { true }
-    override func perform() {
-        UIPasteboard.general.url = link
-        onCopy()
-        activityDidFinish(true)
-    }
-}
-
-extension AppSession {
-    func copyLinkActivities(kind: API.PickCard.Kind, id: Int, location: String) -> [UIActivity] {
-        guard let link = PickLink.url(kind: kind, id: id) else { return [] }
-        return [CopyPickLinkActivity(link: link) { [weak self] in
-            PostHogSDK.shared.capture("pick_link_copied", properties: [
-                "pick_id": id, "kind": kind.rawValue, "location": location,
-            ])
-            self?.toast = DSToastItem(title: String(localized: "Link copied"))
-        }]
     }
 }
 

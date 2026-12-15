@@ -60,11 +60,20 @@ struct PickBoardTests {
         #expect(ComposeCover.existing(url: "photo", tracks: [a, b]) == .current(url: "photo"))
     }
 
+    /// 문자·메일·카카오톡에만 링크가 같이 가고 인스타그램 등에는 이미지만 간다. 주간 추천은 링크가 없다.
+    @Test func shareSendsLinkOnlyToMessengers() {
+        #expect(LinkShareSource.sendsLink(.message) && LinkShareSource.sendsLink(.mail))
+        #expect(LinkShareSource.sendsLink(.init("com.iwilab.KakaoTalk.Share")))
+        #expect(!LinkShareSource.sendsLink(.init("com.burbn.instagram.shareextension")))
+        #expect(!LinkShareSource.sendsLink(.saveToCameraRoll) && !LinkShareSource.sendsLink(nil))
+        #expect(LinkShareSource.items(image: UIImage(), link: nil).count == 1)
+    }
+
     @Test func pickLinkRoundTripsAndRejectsOthers() throws {
         let link = try #require(PickLink.url(kind: .user, id: 123))
         #expect(PickLink.card(from: link)?.pickId == 123)
-        #expect(PickLink.card(from: URL(string: "dignify://pick/editor/7")!)?.kind == .editor)
         #expect(PickLink.url(kind: .weekly, id: 1) == nil)
+        #expect(PickLink.card(from: URL(string: "dignify://pick/editor/7")!)?.kind == .editor)
         for bad in ["dignify://now-playing", "https://evil.com/pick/user/1", "https://dignify.web.app/pick/user/x",
                     "https://dignify.web.app/pick/weekly/1", "https://dignify.web.app/"] {
             #expect(PickLink.card(from: URL(string: bad)!) == nil)

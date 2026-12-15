@@ -158,9 +158,8 @@ enum ShareCard {
 /// UIActivityViewController 래퍼. 인스타그램·메시지 등 설치된 SNS로 카드+링크 공유.
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
-    var activities: [UIActivity] = []
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: activities)
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
@@ -192,5 +191,28 @@ final class ImageShareSource: NSObject, UIActivityItemSource {
         metadata.title = title
         metadata.imageProvider = NSItemProvider(object: image)   // 프리뷰 썸네일 = 카드 이미지
         return metadata
+    }
+}
+
+/// 이미지 옆에 붙이는 링크. 문자·메일·카카오톡에만 보내고, 인스타그램·사진 저장 등에는 빠진다.
+/// ponytail: 자리 표시가 URL이라 이미지만 받는 앱이 공유 시트 목록에서 빠질 수 있다 — 빠지면 링크를 이미지 소스 쪽으로 합칠 것.
+final class LinkShareSource: NSObject, UIActivityItemSource {
+    let link: URL
+    init(_ link: URL) { self.link = link }
+
+    func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any { link }
+
+    func activityViewController(_ controller: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        Self.sendsLink(activityType) ? link : nil
+    }
+
+    static func sendsLink(_ type: UIActivity.ActivityType?) -> Bool {
+        type == .message || type == .mail || type?.rawValue.hasPrefix("com.iwilab.KakaoTalk") == true
+    }
+
+    /// 이미지와 (있으면) 링크.
+    static func items(image: UIImage, link: URL?) -> [Any] {
+        [ImageShareSource(image: image)] + (link.map { [LinkShareSource($0)] } ?? [])
     }
 }

@@ -90,8 +90,7 @@ struct PickDetailView: View {
         }
         .background {
             Color.clear.sheet(item: $shareImage) {
-                ShareSheet(items: [ImageShareSource(image: $0.image)],
-                           activities: session.copyLinkActivities(kind: pick.kind, id: pick.pickId, location: "detail"))
+                ShareSheet(items: LinkShareSource.items(image: $0.image, link: PickLink.url(kind: pick.kind, id: pick.pickId)))
             }
         }
         .task {

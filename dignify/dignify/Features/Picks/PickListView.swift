@@ -609,8 +609,7 @@ struct PickCard: View {
         .background(DSColor.pickSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .sheet(item: $shareImage) {
-            ShareSheet(items: [ImageShareSource(image: $0.image)],
-                       activities: session.copyLinkActivities(kind: .user, id: pick.pickId, location: "profile"))
+            ShareSheet(items: LinkShareSource.items(image: $0.image, link: PickLink.url(kind: .user, id: pick.pickId)))
         }
     }
 
