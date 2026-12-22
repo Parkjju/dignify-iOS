@@ -206,7 +206,8 @@ nonisolated extension Endpoint {
 
     static func reportPick(id: Int, reason: String, detail: String? = nil) -> Endpoint {
         Endpoint(method: .post, path: "/reports",
-                 body: ReportBody(pickId: id, reason: reason, detail: detail))
+                 body: ReportBody(pickId: id, reason: reason, detail: detail),
+                 timeout: 20)
     }
 
     // MARK: Onboarding

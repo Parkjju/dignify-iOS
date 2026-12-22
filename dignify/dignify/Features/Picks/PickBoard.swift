@@ -495,15 +495,24 @@ private struct PickMenuHost: ViewModifier {
     }
 
     private func report(_ pick: API.Pick, reason: String, detail: String?) {
-        PostHogSDK.shared.capture("pick_reported", properties: [
-            "reason": reason, "has_detail": detail != nil,
-        ])
-        hiddenRaw = LocalModeration.adding(String(pick.pickId), to: hiddenRaw)
-        session.toast = DSToastItem(title: String(localized: "Thanks — we'll take a look."))
-        Task { try? await session.api.send(.reportPick(id: pick.pickId, reason: reason, detail: detail)) }
-        if reason == "NICKNAME" {
-            blockFromReport = true
-            blockTarget = pick
+        Task {
+            // 접수된 뒤에만 숨기고 알린다. 실패했는데 숨기면 유저는 신고된 줄 알고, 다시 신고할 카드도 없다.
+            do {
+                try await session.api.send(.reportPick(id: pick.pickId, reason: reason, detail: detail))
+            } catch {
+                session.toast = DSToastItem(title: String(localized: "Couldn't send your report. Please try again."))
+                return
+            }
+            PostHogSDK.shared.capture("pick_reported", properties: [
+                "reason": reason, "has_detail": detail != nil,
+            ])
+            hiddenRaw = LocalModeration.adding(String(pick.pickId), to: hiddenRaw)
+            session.toast = DSToastItem(title: String(localized: "Report received."),
+                                        message: String(localized: "We'll review it soon and get back to you."))
+            if reason == "NICKNAME" {
+                blockFromReport = true
+                blockTarget = pick
+            }
         }
     }
 

@@ -83,6 +83,7 @@ struct PickCoverPicker: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var isUploading = false
+    @State private var uploadTask: Task<Void, Never>?
     @State private var toast: DSToastItem?
     @State private var showConnectionLost = false
 
@@ -172,7 +173,14 @@ struct PickCoverPicker: View {
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             pickerItem = nil
-            Task { await upload(item) }
+            uploadTask = Task { await upload(item) }
+        }
+        // 업로드 중 연결이 끊기면 요청이 시간 초과(20초)될 때까지 기다리지 않고 바로 알린다(QA 129행).
+        .task(id: isUploading) {
+            guard isUploading, await Connectivity.waitUntilLost(), isUploading else { return }
+            uploadTask?.cancel()
+            isUploading = false
+            fail(reason: "network", connectionLost: true)
         }
         .task { await loadPhotos() }
         .connectionLostPopup(isPresented: $showConnectionLost, screen: "pick_cover")
@@ -250,8 +258,11 @@ struct PickCoverPicker: View {
     /// 시스템 사진 선택 → 가운데 정사각 크롭·1080px JPEG → 업로드 → 「내 사진」 맨 앞에 붙고 바로 골라진다.
     private func upload(_ item: PhotosPickerItem) async {
         isUploading = true
-        defer { isUploading = false }
-        guard let data = try? await item.loadTransferable(type: Data.self),
+        // 취소됐으면 위 `.task`가 이미 정리하고 알렸다. 그 뒤에 새로 시작한 업로드를 건드리지 않는다.
+        defer { if !Task.isCancelled { isUploading = false } }
+        let loaded = try? await item.loadTransferable(type: Data.self)
+        guard !Task.isCancelled else { return }
+        guard let data = loaded,
               let image = UIImage(data: data),
               let jpeg = CoverImage.squareJPEG(image, side: 1080)
         else {
@@ -260,11 +271,13 @@ struct PickCoverPicker: View {
         }
         do {
             let photo = try await session.api.send(.uploadPickCoverPhoto(jpeg: jpeg), as: API.CoverPhoto.self)
+            guard !Task.isCancelled else { return }
             PostHogSDK.shared.capture("pick_cover_photo_uploaded", properties: ["ok": true])
             photos.removeAll { $0.id == photo.id }
             photos.insert(photo, at: 0)
             picked = .photo(photo)
         } catch {
+            guard !Task.isCancelled else { return }
             var reason = "network"
             if let api = error as? APIError, case .server(let code, _, _) = api { reason = code }
             fail(reason: reason, connectionLost: APIError.isConnectionFailure(error))

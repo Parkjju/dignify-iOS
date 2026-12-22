@@ -841,6 +841,17 @@
         }
       }
     },
+    "Couldn't send your report. Please try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고를 보내지 못했어요. 다시 시도해주세요."
+          }
+        }
+      }
+    },
     "Couldn't unsubscribe. Turn off ad notifications in My Page › Notifications." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2985,6 +2996,17 @@
         }
       }
     },
+    "Report received." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신고가 접수되었어요."
+          }
+        }
+      }
+    },
     "Report this pick?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3646,17 +3668,6 @@
         }
       }
     },
-    "Thanks — we'll take a look." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "신고해줘서 고마워요. 확인해볼게요."
-          }
-        }
-      }
-    },
     "That nickname can't be used. Try another one." : {
       "localizations" : {
         "ko" : {
@@ -4189,6 +4200,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "관심이 가는 노래를 더 찾으러 가볼까요?"
+          }
+        }
+      }
+    },
+    "We'll review it soon and get back to you." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠르게 확인 후 안내드릴게요."
           }
         }
       }

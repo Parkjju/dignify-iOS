@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Network
 
 // MARK: - Endpoint
 
@@ -37,6 +38,26 @@ nonisolated enum APIError: Error {
     static func isConnectionFailure(_ error: Error) -> Bool {
         guard case APIError.transport(let underlying) = error else { return false }
         return !(underlying is CancellationError) && (underlying as? URLError)?.code != .cancelled
+    }
+}
+
+nonisolated enum Connectivity {
+    /// 기기의 연결이 끊길 때까지 기다렸다가 true. 부른 Task가 취소되면 false.
+    /// 1초 뒤에도 끊겨 있을 때만 친다 — Wi-Fi에서 셀룰러로 넘어가는 순간은 끊긴 게 아니다.
+    /// ponytail: Wi-Fi엔 붙어 있는데 인터넷만 안 되면 모른다. 그때는 요청의 `timeout`이 잡는다.
+    static func waitUntilLost() async -> Bool {
+        let monitor = NWPathMonitor()
+        let updates = AsyncStream<Bool> { continuation in
+            monitor.pathUpdateHandler = { continuation.yield($0.status == .satisfied) }
+            continuation.onTermination = { _ in monitor.cancel() }
+            monitor.start(queue: .global())
+        }
+        for await isConnected in updates where !isConnected {
+            try? await Task.sleep(for: .seconds(1))
+            if Task.isCancelled { return false }
+            if monitor.currentPath.status != .satisfied { return true }
+        }
+        return false
     }
 }
 
