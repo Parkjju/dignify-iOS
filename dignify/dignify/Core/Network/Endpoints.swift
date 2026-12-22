@@ -175,7 +175,7 @@ nonisolated extension Endpoint {
         data.append(Data("\r\n--\(boundary)--\r\n".utf8))
         return Endpoint(method: .post, path: "/picks/cover-photos",
                         rawBody: (data, "multipart/form-data; boundary=\(boundary)"),
-                        timeout: 20)
+                        timeout: 10)
     }
 
     static func pickDetail(id: Int) -> Endpoint {

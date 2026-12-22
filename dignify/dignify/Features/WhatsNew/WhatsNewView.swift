@@ -14,7 +14,7 @@ enum Changelog {
             "Picks has a new look: picks that match your taste up top, the newest ones below.",
             "Tap a pick to see its tracks first, then play it all or start from any track.",
             "When you make a pick, add a one-line intro, reorder tracks, and use your own photo as the cover.",
-            "Press and hold a pick card to report, block, rename, or delete.",
+            "Press and hold a pick card to report, block, edit, or delete.",
         ]),
         Release(version: "1.3.2", notes: [
             "New tracks from artists you like now show up first in your feed.",

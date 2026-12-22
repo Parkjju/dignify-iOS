@@ -175,7 +175,7 @@ struct PickCoverPicker: View {
             pickerItem = nil
             uploadTask = Task { await upload(item) }
         }
-        // 업로드 중 연결이 끊기면 요청이 시간 초과(20초)될 때까지 기다리지 않고 바로 알린다(QA 129행).
+        // 업로드 중 연결이 끊기면 요청이 시간 초과(10초)될 때까지 기다리지 않고 바로 알린다(QA 129행).
         .task(id: isUploading) {
             guard isUploading, await Connectivity.waitUntilLost(), isUploading else { return }
             uploadTask?.cancel()

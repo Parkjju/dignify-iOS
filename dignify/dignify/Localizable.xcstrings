@@ -2690,13 +2690,13 @@
         }
       }
     },
-    "Press and hold a pick card to report, block, rename, or delete." : {
+    "Press and hold a pick card to report, block, edit, or delete." : {
       "extractionState" : "manual",
       "localizations" : {
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "픽 카드를 길게 누르면 신고·차단이나 제목 수정·삭제를 할 수 있어요."
+            "value" : "픽 카드를 길게 누르면 신고·차단이나 픽 수정·삭제를 할 수 있어요."
           }
         }
       }
